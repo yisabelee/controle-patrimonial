@@ -4,6 +4,7 @@
 
 1. Confirme em **Supabase → Authentication → Users** que a conta `lopesyasmin690@gmail.com` existe e está confirmada.
 2. Aplique as migrações nesta ordem:
+   - `supabase/migrations/202612150001_create_termos_cessao.sql` (tabela, armazenamento dos PDFs e permissões do módulo Termos de Cessão)
    - `supabase/migrations/202610150001_add_viewer_role.sql`
    - `supabase/migrations/202610150002_access_policies.sql`
    - `supabase/migrations/202610160001_restrict_admin_to_owner_email.sql`
@@ -23,6 +24,7 @@ Mantenha o arquivo `.env` fora do Git. Configure `SUPABASE_URL`, `SUPABASE_PUBLI
 ## Observações
 
 - O código da interface não substitui as políticas RLS do banco.
+- No módulo Termos de Cessão, a consulta dos registros e PDFs é liberada para leitura; cadastro, edição, exclusão e envio/substituição/remoção de PDFs ficam restritos à conta administradora autorizada.
 - As alterações no repositório não executam automaticamente as migrações no projeto Supabase. Aplique as três migrações e execute `setup-admin.sql` no projeto Supabase conectado ao app antes de considerar a segurança concluída.
 - Não publique até validar as migrações, as permissões e o build no ambiente real do projeto Supabase.
 - A tela de login não oferece cadastro público; OAuth pode autenticar uma conta nova se o provedor permitir, mas o sistema só libera acesso a contas com papel atribuído em `user_roles`.

@@ -15,6 +15,7 @@ type Termo = {
   id: string;
   numero_termo: string;
   orgao_cessionario: string;
+  localizacao_atual: string | null;
   processo_sei: string | null;
   data_assinatura: string | null;
   vigencia_inicio: string | null;
@@ -28,6 +29,7 @@ type Termo = {
 type FormValue = {
   numero_termo: string;
   orgao_cessionario: string;
+  localizacao_atual: string;
   processo_sei: string;
   data_assinatura: string;
   vigencia_inicio: string;
@@ -38,6 +40,7 @@ type FormValue = {
 const VAZIO: FormValue = {
   numero_termo: "",
   orgao_cessionario: "",
+  localizacao_atual: "",
   processo_sei: "",
   data_assinatura: "",
   vigencia_inicio: "",
@@ -91,7 +94,7 @@ function TermosCessao() {
   const filtrados = useMemo(() => {
     const q = busca.trim().toLocaleLowerCase("pt-BR");
     return termos.filter((termo) => {
-      const texto = [termo.numero_termo, termo.orgao_cessionario, termo.processo_sei ?? ""].join(" ").toLocaleLowerCase("pt-BR");
+      const texto = [termo.numero_termo, termo.orgao_cessionario, termo.localizacao_atual ?? "", termo.processo_sei ?? ""].join(" ").toLocaleLowerCase("pt-BR");
       return (!q || texto.includes(q)) && (filtro === "Todos" || situacao(termo) === filtro);
     });
   }, [termos, busca, filtro]);
@@ -108,6 +111,7 @@ function TermosCessao() {
     setValor({
       numero_termo: termo.numero_termo,
       orgao_cessionario: termo.orgao_cessionario,
+      localizacao_atual: termo.localizacao_atual ?? "",
       processo_sei: termo.processo_sei ?? "",
       data_assinatura: termo.data_assinatura ?? "",
       vigencia_inicio: termo.vigencia_inicio ?? "",
@@ -168,6 +172,7 @@ function TermosCessao() {
     const payload = {
       numero_termo: valor.numero_termo.trim(),
       orgao_cessionario: valor.orgao_cessionario.trim(),
+      localizacao_atual: valor.localizacao_atual.trim() || null,
       processo_sei: valor.processo_sei.trim() || null,
       data_assinatura: valor.data_assinatura || null,
       vigencia_inicio: valor.vigencia_inicio || null,
@@ -263,6 +268,9 @@ function TermosCessao() {
               <label className="grid gap-1.5 text-sm font-medium">Órgão Cessionário *
                 <Input required maxLength={250} placeholder="Nome do órgão público" value={valor.orgao_cessionario} onChange={(e) => setValor({ ...valor, orgao_cessionario: e.target.value })} />
               </label>
+              <label className="grid gap-1.5 text-sm font-medium">Localização atual dos bens
+                <Input maxLength={300} placeholder="Ex.: sala 203, recepção, depósito..." value={valor.localizacao_atual} onChange={(e) => setValor({ ...valor, localizacao_atual: e.target.value })} />
+              </label>
               <label className="grid gap-1.5 text-sm font-medium">Processo SEI
                 <Input maxLength={80} placeholder="00000-00000000/2026-00" value={valor.processo_sei} onChange={(e) => setValor({ ...valor, processo_sei: e.target.value })} />
               </label>
@@ -307,6 +315,7 @@ function TermosCessao() {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2"><h2 className="font-semibold">{termo.numero_termo}</h2><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${badge}`}>{status}</span></div>
                 <p className="mt-2 flex items-center gap-2 text-sm text-foreground"><Building2 className="size-4 shrink-0 text-muted-foreground" />{termo.orgao_cessionario}</p>
+                {termo.localizacao_atual && <p className="mt-1 text-sm text-muted-foreground"><span className="font-medium text-foreground">Localização atual:</span> {termo.localizacao_atual}</p>}
                 {termo.processo_sei && <p className="mt-1 text-sm text-muted-foreground">Processo SEI: {termo.processo_sei}</p>}
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1"><CalendarDays className="size-3.5" /> Assinatura: {dataBR(termo.data_assinatura)}</span>

@@ -1,0 +1,326 @@
+import { useMemo, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { FileText, Plus, Search, Pencil, Trash2, Download, Upload, X, CalendarDays, Building2, ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { usePapeis } from "@/lib/data";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+
+const ADMIN_EMAIL = "lopesyasmin690@gmail.com";
+
+type Termo = {
+  id: string;
+  numero_termo: string;
+  orgao_cessionario: string;
+  processo_sei: string | null;
+  data_assinatura: string | null;
+  vigencia_inicio: string | null;
+  vigencia_fim: string | null;
+  observacoes: string | null;
+  arquivo_path: string | null;
+  arquivo_nome: string | null;
+  created_at: string;
+};
+
+type FormValue = {
+  numero_termo: string;
+  orgao_cessionario: string;
+  processo_sei: string;
+  data_assinatura: string;
+  vigencia_inicio: string;
+  vigencia_fim: string;
+  observacoes: string;
+};
+
+const VAZIO: FormValue = {
+  numero_termo: "",
+  orgao_cessionario: "",
+  processo_sei: "",
+  data_assinatura: "",
+  vigencia_inicio: "",
+  vigencia_fim: "",
+  observacoes: "",
+};
+
+export const Route = createFileRoute("/_authenticated/termos-cessao")({
+  ssr: false,
+  component: TermosCessao,
+});
+
+function dataBR(value: string | null) {
+  if (!value) return "—";
+  const [ano, mes, dia] = value.slice(0, 10).split("-");
+  return dia && mes && ano ? `${dia}/${mes}/${ano}` : "—";
+}
+
+function situacao(termo: Termo) {
+  if (!termo.vigencia_fim) return "Sem prazo informado";
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const fim = new Date(`${termo.vigencia_fim}T00:00:00`);
+  const dias = Math.ceil((fim.getTime() - hoje.getTime()) / 86400000);
+  if (dias < 0) return "Vencido";
+  if (dias <= 30) return "Próximo do vencimento";
+  return "Vigente";
+}
+
+function TermosCessao() {
+  const { data: papeis } = usePapeis();
+  const isAdmin = Boolean(papeis?.admin && papeis.email?.trim().toLowerCase() === ADMIN_EMAIL);
+  const qc = useQueryClient();
+  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState("Todos");
+  const [formAberto, setFormAberto] = useState(false);
+  const [editando, setEditando] = useState<Termo | null>(null);
+  const [valor, setValor] = useState<FormValue>(VAZIO);
+  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [salvando, setSalvando] = useState(false);
+
+  const { data: termos = [], isLoading, error } = useQuery({
+    queryKey: ["termos-cessao"],
+    queryFn: async (): Promise<Termo[]> => {
+      const { data, error } = await supabase.from("termos_cessao").select("*").order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as Termo[];
+    },
+  });
+
+  const filtrados = useMemo(() => {
+    const q = busca.trim().toLocaleLowerCase("pt-BR");
+    return termos.filter((termo) => {
+      const texto = [termo.numero_termo, termo.orgao_cessionario, termo.processo_sei ?? ""].join(" ").toLocaleLowerCase("pt-BR");
+      return (!q || texto.includes(q)) && (filtro === "Todos" || situacao(termo) === filtro);
+    });
+  }, [termos, busca, filtro]);
+
+  function abrirNovo() {
+    setEditando(null);
+    setValor(VAZIO);
+    setArquivo(null);
+    setFormAberto(true);
+  }
+
+  function abrirEdicao(termo: Termo) {
+    setEditando(termo);
+    setValor({
+      numero_termo: termo.numero_termo,
+      orgao_cessionario: termo.orgao_cessionario,
+      processo_sei: termo.processo_sei ?? "",
+      data_assinatura: termo.data_assinatura ?? "",
+      vigencia_inicio: termo.vigencia_inicio ?? "",
+      vigencia_fim: termo.vigencia_fim ?? "",
+      observacoes: termo.observacoes ?? "",
+    });
+    setArquivo(null);
+    setFormAberto(true);
+  }
+
+  function fecharForm() {
+    setFormAberto(false);
+    setEditando(null);
+    setValor(VAZIO);
+    setArquivo(null);
+  }
+
+  async function salvar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!isAdmin) {
+      toast.error("Somente o ADM pode cadastrar ou alterar termos.");
+      return;
+    }
+    if (!valor.numero_termo.trim() || !valor.orgao_cessionario.trim()) {
+      toast.error("Informe o número do termo e o órgão cessionário.");
+      return;
+    }
+    if (valor.vigencia_inicio && valor.vigencia_fim && valor.vigencia_fim < valor.vigencia_inicio) {
+      toast.error("A data final da vigência não pode ser anterior à data inicial.");
+      return;
+    }
+    if (arquivo && (arquivo.type !== "application/pdf" || arquivo.size > 20 * 1024 * 1024)) {
+      toast.error("Anexe um PDF de até 20 MB.");
+      return;
+    }
+
+    setSalvando(true);
+    let arquivoPath = editando?.arquivo_path ?? null;
+    let arquivoNome = editando?.arquivo_nome ?? null;
+    let novoArquivoPath: string | null = null;
+
+    if (arquivo) {
+      const nomeSeguro = arquivo.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9._-]/g, "_");
+      novoArquivoPath = `${crypto.randomUUID()}-${nomeSeguro}`;
+      const { error: uploadError } = await supabase.storage.from("termos-cessao").upload(novoArquivoPath, arquivo, {
+        contentType: "application/pdf",
+        upsert: false,
+      });
+      if (uploadError) {
+        setSalvando(false);
+        toast.error("Não foi possível anexar o PDF. Verifique as permissões e tente novamente.");
+        return;
+      }
+      arquivoPath = novoArquivoPath;
+      arquivoNome = arquivo.name;
+    }
+
+    const payload = {
+      numero_termo: valor.numero_termo.trim(),
+      orgao_cessionario: valor.orgao_cessionario.trim(),
+      processo_sei: valor.processo_sei.trim() || null,
+      data_assinatura: valor.data_assinatura || null,
+      vigencia_inicio: valor.vigencia_inicio || null,
+      vigencia_fim: valor.vigencia_fim || null,
+      observacoes: valor.observacoes.trim() || null,
+      arquivo_path: arquivoPath,
+      arquivo_nome: arquivoNome,
+      updated_at: new Date().toISOString(),
+    };
+
+    const result = editando
+      ? await supabase.from("termos_cessao").update(payload).eq("id", editando.id)
+      : await supabase.from("termos_cessao").insert(payload);
+
+    if (result.error) {
+      if (novoArquivoPath) await supabase.storage.from("termos-cessao").remove([novoArquivoPath]);
+      setSalvando(false);
+      toast.error(result.error.code === "23505" ? "Já existe um termo cadastrado com esse número." : "Não foi possível salvar. Confirme se a migração do banco foi aplicada e se sua conta tem perfil ADM.");
+      return;
+    }
+
+    if (novoArquivoPath && editando?.arquivo_path) {
+      await supabase.storage.from("termos-cessao").remove([editando.arquivo_path]);
+    }
+    setSalvando(false);
+    fecharForm();
+    await qc.invalidateQueries({ queryKey: ["termos-cessao"] });
+    toast.success(editando ? "Termo atualizado." : "Termo cadastrado.");
+  }
+
+  async function excluir(termo: Termo) {
+    if (!isAdmin) return;
+    if (!window.confirm(`Deseja excluir o ${termo.numero_termo} — ${termo.orgao_cessionario}? Esta ação não poderá ser desfeita.`)) return;
+    const { error: deleteError } = await supabase.from("termos_cessao").delete().eq("id", termo.id);
+    if (deleteError) {
+      toast.error("Não foi possível excluir o termo. Verifique as permissões.");
+      return;
+    }
+    if (termo.arquivo_path) await supabase.storage.from("termos-cessao").remove([termo.arquivo_path]);
+    await qc.invalidateQueries({ queryKey: ["termos-cessao"] });
+    toast.success("Termo excluído.");
+  }
+
+  function abrirPdf(path: string) {
+    const { data } = supabase.storage.from("termos-cessao").getPublicUrl(path);
+    window.open(data.publicUrl, "_blank", "noopener,noreferrer");
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <FileText className="size-4 text-primary" /> Gestão documental
+          </div>
+          <h1 className="mt-1 text-2xl font-semibold">Termos de Cessão</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Consulte os termos referentes aos bens patrimoniais cedidos pela FAPDF a outros órgãos públicos.</p>
+        </div>
+        {isAdmin && <Button onClick={abrirNovo}><Plus className="size-4" /> Adicionar termo</Button>}
+      </div>
+
+      <section className="rounded-xl border bg-card p-4 sm:p-5">
+        <div className="grid gap-3 sm:grid-cols-[1fr_220px]">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={busca} onChange={(e) => setBusca(e.target.value)} className="pl-9" placeholder="Pesquisar por termo, órgão ou processo SEI..." />
+          </div>
+          <select className="h-10 rounded-md border border-input bg-background px-3 text-sm" value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Filtrar situação">
+            {["Todos", "Vigente", "Próximo do vencimento", "Vencido", "Sem prazo informado"].map((s) => <option key={s}>{s}</option>)}
+          </select>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2 text-xs text-muted-foreground">
+          <span className="rounded-full bg-muted px-3 py-1">{termos.length} termo(s) cadastrado(s)</span>
+          <span className="rounded-full bg-muted px-3 py-1">{filtrados.length} resultado(s)</span>
+          {!isAdmin && <span className="rounded-full bg-muted px-3 py-1">Acesso somente para consulta</span>}
+        </div>
+      </section>
+
+      {formAberto && isAdmin && (
+        <section className="rounded-xl border border-primary/25 bg-card p-4 shadow-sm sm:p-6">
+          <div className="mb-5 flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold">{editando ? "Editar termo de cessão" : "Cadastrar termo de cessão"}</h2>
+              <p className="text-sm text-muted-foreground">Preencha os dados e, se disponível, anexe o documento em PDF.</p>
+            </div>
+            <Button type="button" variant="ghost" size="icon" onClick={fecharForm} aria-label="Fechar formulário"><X className="size-4" /></Button>
+          </div>
+          <form onSubmit={salvar} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="grid gap-1.5 text-sm font-medium">Número do Termo *
+                <Input required maxLength={100} placeholder="Ex.: Termo de Cessão nº 02/2026" value={valor.numero_termo} onChange={(e) => setValor({ ...valor, numero_termo: e.target.value })} />
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">Órgão Cessionário *
+                <Input required maxLength={250} placeholder="Nome do órgão público" value={valor.orgao_cessionario} onChange={(e) => setValor({ ...valor, orgao_cessionario: e.target.value })} />
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">Processo SEI
+                <Input maxLength={80} placeholder="00000-00000000/2026-00" value={valor.processo_sei} onChange={(e) => setValor({ ...valor, processo_sei: e.target.value })} />
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">Data de assinatura
+                <Input type="date" value={valor.data_assinatura} onChange={(e) => setValor({ ...valor, data_assinatura: e.target.value })} />
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">Início da vigência
+                <Input type="date" value={valor.vigencia_inicio} onChange={(e) => setValor({ ...valor, vigencia_inicio: e.target.value })} />
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">Fim da vigência
+                <Input type="date" value={valor.vigencia_fim} onChange={(e) => setValor({ ...valor, vigencia_fim: e.target.value })} />
+              </label>
+            </div>
+            <label className="grid gap-1.5 text-sm font-medium">Observações
+              <Textarea rows={3} maxLength={3000} placeholder="Informações complementares sobre a cessão..." value={valor.observacoes} onChange={(e) => setValor({ ...valor, observacoes: e.target.value })} />
+            </label>
+            <div className="grid gap-1.5 text-sm font-medium">
+              <span>Documento do Termo (PDF)</span>
+              <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-5 text-center transition-colors hover:bg-muted/50">
+                <Upload className="size-5 text-primary" />
+                <span>{arquivo?.name ?? (editando?.arquivo_nome ? `Arquivo atual: ${editando.arquivo_nome}` : "Clique para selecionar um PDF")}</span>
+                <span className="text-xs font-normal text-muted-foreground">PDF de até 20 MB. O anexo é opcional.</span>
+                <input className="sr-only" type="file" accept="application/pdf,.pdf" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
+              </label>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" onClick={fecharForm}>Cancelar</Button>
+              <Button type="submit" disabled={salvando}>{salvando ? "Salvando..." : editando ? "Salvar alterações" : "Cadastrar termo"}</Button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      {isLoading ? <div className="rounded-xl border p-8 text-center text-sm text-muted-foreground">Carregando termos de cessão...</div>
+        : error ? <div className="rounded-xl border border-destructive/30 p-6 text-sm text-destructive">Não foi possível carregar os termos. Se o módulo acabou de ser criado, confirme a aplicação da migração do banco de dados.</div>
+        : filtrados.length === 0 ? <div className="rounded-xl border border-dashed p-10 text-center"><FileText className="mx-auto size-9 text-muted-foreground/60" /><h2 className="mt-3 font-semibold">Nenhum termo encontrado</h2><p className="mt-1 text-sm text-muted-foreground">{termos.length ? "Altere os filtros para ver outros registros." : "Os termos de cessão cadastrados aparecerão aqui."}</p></div>
+        : <div className="grid gap-3">{filtrados.map((termo) => {
+          const status = situacao(termo);
+          const badge = status === "Vigente" ? "bg-emerald-50 text-emerald-700" : status === "Vencido" ? "bg-rose-50 text-rose-700" : status === "Próximo do vencimento" ? "bg-amber-50 text-amber-800" : "bg-muted text-muted-foreground";
+          return <article key={termo.id} className="rounded-xl border bg-card p-4 sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2"><h2 className="font-semibold">{termo.numero_termo}</h2><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${badge}`}>{status}</span></div>
+                <p className="mt-2 flex items-center gap-2 text-sm text-foreground"><Building2 className="size-4 shrink-0 text-muted-foreground" />{termo.orgao_cessionario}</p>
+                {termo.processo_sei && <p className="mt-1 text-sm text-muted-foreground">Processo SEI: {termo.processo_sei}</p>}
+                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1"><CalendarDays className="size-3.5" /> Assinatura: {dataBR(termo.data_assinatura)}</span>
+                  <span>Vigência: {dataBR(termo.vigencia_inicio)} a {dataBR(termo.vigencia_fim)}</span>
+                </div>
+                {termo.observacoes && <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">{termo.observacoes}</p>}
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {termo.arquivo_path && <Button type="button" size="sm" variant="outline" onClick={() => abrirPdf(termo.arquivo_path!)}><Download className="size-4" /> Visualizar PDF</Button>}
+                {isAdmin && <><Button type="button" size="sm" variant="outline" onClick={() => abrirEdicao(termo)}><Pencil className="size-4" /> Editar</Button><Button type="button" size="sm" variant="destructive" onClick={() => void excluir(termo)}><Trash2 className="size-4" /> Excluir</Button></>}
+              </div>
+            </div>
+          </article>;
+        })}</div>}
+    </div>
+  );
+}

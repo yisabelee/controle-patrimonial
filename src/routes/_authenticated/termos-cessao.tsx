@@ -206,17 +206,22 @@ function TermosCessao() {
     };
 
     let termoId = editando?.id ?? null;
-    const result = editando
-      ? await supabase.from("termos_cessao").update(payload).eq("id", editando.id)
-      : await supabase.from("termos_cessao").insert(payload).select("id").single();
+    let erroSalvar: { code?: string } | null = null;
+    if (editando) {
+      const { error: updateError } = await supabase.from("termos_cessao").update(payload).eq("id", editando.id);
+      erroSalvar = updateError;
+    } else {
+      const { data: novoTermo, error: insertError } = await supabase.from("termos_cessao").insert(payload).select("id").single();
+      erroSalvar = insertError;
+      termoId = novoTermo?.id ?? null;
+    }
 
-    if (result.error) {
+    if (erroSalvar) {
       if (novoArquivoPath) await supabase.storage.from("termos-cessao").remove([novoArquivoPath]);
       setSalvando(false);
-      toast.error(result.error.code === "23505" ? "Já existe um termo cadastrado com esse número." : "Não foi possível salvar. Confirme se a migração do banco foi aplicada e se sua conta tem perfil ADM.");
+      toast.error(erroSalvar.code === "23505" ? "Já existe um termo cadastrado com esse número." : "Não foi possível salvar. Confirme se a migração do banco foi aplicada e se sua conta tem perfil ADM.");
       return;
     }
-    if (!editando) termoId = result.data?.id ?? null;
     if (!termoId) {
       setSalvando(false);
       toast.error("O termo foi salvo, mas não foi possível identificar seu registro para vincular os bens.");

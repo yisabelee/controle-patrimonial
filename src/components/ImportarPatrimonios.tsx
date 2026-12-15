@@ -200,13 +200,32 @@ export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes,
     }
     let vinculosCriados = 0;
     let falhaVinculos = false;
-    if (termoId && numerosImportados.length) {
-      const { data: bensInseridos, error: erroConsulta } = await supabase.from("patrimonios").select("id").in("numero", numerosImportados);
+    const numerosParaVincular = termoId
+      ? [...new Set(linhas.filter((l) => l.status === "pronta" || l.status === "duplicada").map((l) => l.numero))]
+      : [];
+    let jaVinculadosEmOutroTermo = 0;
+    if (termoId && numerosParaVincular.length) {
+      const { data: bensInseridos, error: erroConsulta } = await supabase.from("patrimonios").select("id").in("numero", numerosParaVincular);
       if (erroConsulta) falhaVinculos = true;
       else if (bensInseridos?.length) {
-        const { data: vinculosInseridos, error: erroVinculos } = await supabase.from("termos_cessao_patrimonios").insert(bensInseridos.map((bem) => ({ termo_id: termoId, patrimonio_id: bem.id }))).select("patrimonio_id");
-        if (erroVinculos) falhaVinculos = true;
-        else vinculosCriados = vinculosInseridos?.length ?? 0;
+        const ids = bensInseridos.map((bem) => bem.id);
+        const { data: vinculosExistentes, error: erroVinculosExistentes } = await supabase
+          .from("termos_cessao_patrimonios").select("patrimonio_id,termo_id").in("patrimonio_id", ids);
+        if (erroVinculosExistentes) falhaVinculos = true;
+        else {
+          const vinculados = new Set((vinculosExistentes ?? []).map((v) => v.patrimonio_id));
+          jaVinculadosEmOutroTermo = (vinculosExistentes ?? []).filter((v) => v.termo_id !== termoId).length;
+          const novosVinculos = bensInseridos.filter((bem) => !vinculados.has(bem.id));
+          if (novosVinculos.length) {
+            const { data: criados, error: erroCriacao } = await supabase
+              .from("termos_cessao_patrimonios")
+              .insert(novosVinculos.map((bem) => ({ termo_id: termoId, patrimonio_id: bem.id })))
+              .select("patrimonio_id");
+            if (erroCriacao) falhaVinculos = true;
+            else vinculosCriados = criados?.length ?? 0;
+          }
+          vinculosCriados += (vinculosExistentes ?? []).filter((v) => v.termo_id === termoId).length;
+        }
       }
     }
     await invalidar();
@@ -218,7 +237,7 @@ export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes,
     setImportando(false);
     if (sucesso) toast.success(`${sucesso} patrimônio(s) importado(s).`);
     if (responsavelIndisponivel) toast.warning("A coluna de usuário não existe no banco ainda; os patrimônios foram importados sem salvar esse campo.");
-    if (termoId && numerosImportados.length) { if (falhaVinculos) toast.error("Os patrimônios foram cadastrados, mas não foi possível vinculá-los ao termo. Faça a vinculação manualmente."); else toast.success(`${vinculosCriados} patrimônio(s) vinculado(s) ao termo de cessão.`); }
+    if (termoId && numerosParaVincular.length) { if (falhaVinculos) toast.error("Não foi possível concluir todos os vínculos. Confira a relação de bens do termo."); else { toast.success(`${vinculosCriados} patrimônio(s) vinculado(s) ao termo de cessão.`); if (jaVinculadosEmOutroTermo) toast.warning(`${jaVinculadosEmOutroTermo} patrimônio(s) já estavam vinculados a outro termo e não foram transferidos.`); } }
   }
 
   function baixarRelatorio() {

@@ -1,149 +1,78 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Boxes, FileBarChart, LayoutDashboard, ShieldCheck, Info, FileText } from "lucide-react";
+import { ArrowRight, Boxes, LayoutDashboard, ShieldCheck, FileText, ClipboardList, Building2, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePapeis } from "@/lib/data";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Controle Patrimonial FAPDF" },
-      { name: "description", content: "Sistema de controle patrimonial da Fundação de Apoio à Pesquisa do Distrito Federal." },
-    ],
-  }),
+  head: () => ({ meta: [{ title: "Controle Patrimonial FAPDF" }, { name: "description", content: "Sistema de controle patrimonial da Fundação de Apoio à Pesquisa do Distrito Federal." }] }),
   component: Index,
 });
-
 const ADMIN_EMAIL = "lopesyasmin690@gmail.com";
 
 function Index() {
   const { data: papeis } = usePapeis();
   const isAdmin = Boolean(papeis?.admin && papeis.email?.trim().toLowerCase() === ADMIN_EMAIL);
   const adminPath = isAdmin ? "/admin" : "/auth";
-
   const cards = [
-    {
-      titulo: "Consultar patrimônios",
-      descricao: "Pesquise os bens cadastrados, confira setor de carga, localização e situação.",
-      detalhe: "Patrimônio",
-      icon: LayoutDashboard,
-      to: "/painel" as const,
-    },
-    {
-      titulo: "Termos de cessão",
-      descricao: "Consulte os termos de cessão de bens patrimoniais da FAPDF para outros órgãos públicos.",
-      detalhe: "Cessões",
-      icon: FileText,
-      to: "/termos-cessao" as const,
-    },
-    {
-      titulo: "Área do administrador",
-      descricao: "Cadastre, edite e remova patrimônios, setores e localizações.",
-      detalhe: "Gerenciamento",
-      icon: ShieldCheck,
-      to: adminPath,
-    },
+    { titulo: "Consulta patrimonial", descricao: "Consulte bens, tombamentos, setores de carga, localização e situação dos registros.", detalhe: "ACERVO", icon: LayoutDashboard, to: "/painel" as const },
+    { titulo: "Termos de cessão", descricao: "Consulte os instrumentos de cessão e os patrimônios vinculados a cada órgão.", detalhe: "CESSÕES", icon: FileText, to: "/termos-cessao" as const },
+    { titulo: "Administração", descricao: "Gerencie os cadastros e as informações patrimoniais conforme seu nível de acesso.", detalhe: "ACESSO RESTRITO", icon: ShieldCheck, to: adminPath },
   ];
-
   return (
-    <div className="min-h-screen scroll-smooth text-slate-900" style={{ scrollBehavior: "smooth", backgroundImage: "radial-gradient(ellipse at 8% 8%, rgba(226,162,42,0.12), transparent 28%), radial-gradient(ellipse at 92% 35%, rgba(54,93,119,0.10), transparent 32%), linear-gradient(180deg, #f8fafc 0%, #eef3f6 55%, #f8fafc 100%)" }}>
-      <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/85 shadow-sm backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+    <div className="min-h-screen bg-[#f3f6f8] text-[#243746]">
+      <header className="sticky top-0 z-30 border-b border-[#dce4e9] bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
           <Link to="/" className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-xl text-white shadow-md" style={{ background: "linear-gradient(145deg, #365d77, #244458)" }}>
-              <Boxes className="size-6" />
-            </span>
-            <span>
-              <span className="block font-display text-base font-semibold sm:text-lg">Controle Patrimonial</span>
-              <span className="block text-xs text-slate-500">Fundação de Apoio à Pesquisa do DF</span>
-            </span>
+            <span className="grid size-10 place-items-center rounded-lg bg-[#203f53] text-[#e2a22a]"><Boxes className="size-5" /></span>
+            <span><span className="block font-display text-sm font-semibold tracking-tight sm:text-base">Controle Patrimonial FAPDF</span><span className="mt-0.5 block text-[10px] font-medium uppercase tracking-[0.13em] text-slate-500">Fundação de Apoio à Pesquisa do DF</span></span>
           </Link>
-          <nav aria-label="Navegação principal" className="flex items-center gap-2 sm:gap-4">
-            <a href="#sobre" onClick={(e) => { e.preventDefault(); document.getElementById("sobre")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
-              <Info className="size-4" /> <span>Sobre</span>
-            </a>
-            <Button asChild variant="outline" size="sm">
-              <Link to={adminPath}>{isAdmin ? "Abrir administração" : "Área do administrador"} <ArrowRight className="ml-2 size-4" /></Link>
-            </Button>
-          </nav>
+          <div className="flex items-center gap-2">
+            <span className="hidden items-center gap-2 text-xs font-medium text-slate-500 md:inline-flex"><span className="size-1.5 rounded-full bg-emerald-500" /> Plataforma institucional</span>
+            <Button asChild size="sm" className="bg-[#365d77] text-white hover:bg-[#29485d]"><Link to="/painel">Acessar sistema <ArrowRight className="ml-2 size-4" /></Link></Button>
+          </div>
         </div>
       </header>
-
-      <main className="relative mx-auto max-w-6xl overflow-hidden px-5 pb-16 pt-10 sm:px-8 sm:pt-16">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-0 overflow-hidden">
-          <div className={`absolute -left-28 top-16 size-72 rounded-full bg-amber-300/20 blur-3xl animate-[pulse_8s_ease-in-out_infinite]`} />
-          <div className={`absolute -right-24 top-[28rem] size-96 rounded-full bg-sky-300/25 blur-3xl animate-[pulse_10s_ease-in-out_infinite]`} />
-          <div className={`absolute left-[48%] top-[38rem] size-64 rounded-full border border-[#365d77]/10 animate-[spin_45s_linear_infinite]`} />
-        </div>
-        <section className="relative isolate overflow-hidden rounded-[2rem] px-6 py-10 text-white shadow-2xl sm:px-12 sm:py-16" style={{ background: "linear-gradient(115deg, #203f53 0%, #365d77 58%, #547c91 100%)" }}>
-          <div aria-hidden="true" className={`pointer-events-none absolute -right-20 -top-24 size-80 rounded-full border border-white/20 animate-[spin_32s_linear_infinite]`} />
-          <div aria-hidden="true" className={`pointer-events-none absolute -right-4 -top-10 size-64 rounded-full border-[24px] border-white/5 animate-[spin_42s_linear_infinite_reverse]`} />
-          <div aria-hidden="true" className={`pointer-events-none absolute bottom-[-8rem] left-[35%] size-72 rounded-full border-[36px] border-[#e2a22a]/15 animate-[pulse_7s_ease-in-out_infinite]`} />
-          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 size-80 rounded-full border-[1px] border-white/15" /><div aria-hidden="true" className="pointer-events-none absolute -right-2 -top-10 size-64 rounded-full border-[28px] border-white/5" /><div aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-[42%] size-72 rounded-full border-[36px] border-[#e2a22a]/15" /><div aria-hidden="true" className="pointer-events-none right-0 top-0 h-full w-1.5 absolute bg-[#e2a22a]" />
-          <div className="relative max-w-3xl">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium tracking-wide text-white/90"><span className="size-2 rounded-full bg-[#e2a22a]" /> GESTÃO PATRIMONIAL</div><h1 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">
-              Consulte os patrimônios da FAPDF em um só lugar.
-            </h1>
-            <p className="mt-4 max-w-2xl text-sm leading-7 text-white/80 sm:text-base">
-              Pesquise os bens, verifique a carga patrimonial e consulte as informações disponíveis.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="border-0 bg-[#e2a22a] font-semibold text-slate-950 shadow-lg hover:bg-[#efb846]">
-                <Link to="/painel">Consultar patrimônios <ArrowRight className="ml-2 size-4" /></Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="border-white/35 bg-white/5 text-white hover:bg-white/15 hover:text-white">
-                <Link to={adminPath}><ShieldCheck className="mr-2 size-4" /> Área do administrador</Link>
-              </Button>
+      <main className="mx-auto max-w-[1440px] px-5 pb-14 pt-8 sm:px-8 sm:pt-12">
+        <section className="relative isolate overflow-hidden rounded-xl bg-[#203f53] shadow-[0_16px_45px_rgba(32,63,83,0.13)]">
+          <div aria-hidden="true" className="absolute inset-y-0 right-0 hidden w-[38%] border-l border-white/[0.07] lg:block" />
+          <div aria-hidden="true" className="absolute -right-24 -top-36 size-[440px] rounded-full border border-white/[0.08]" />
+          <div aria-hidden="true" className="absolute -right-5 -top-16 size-[300px] rounded-full border-[48px] border-white/[0.035]" />
+          <div className="relative grid gap-10 px-7 py-9 sm:px-10 sm:py-12 lg:grid-cols-[1.3fr_0.7fr] lg:items-center lg:px-14 lg:py-16">
+            <div className="max-w-3xl">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-md border border-white/15 bg-white/[0.06] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.17em] text-white/75"><span className="size-1.5 rounded-full bg-[#e2a22a]" /> Gestão e controle patrimonial</div>
+              <h1 className="max-w-2xl font-display text-3xl font-semibold leading-[1.16] tracking-tight text-white sm:text-4xl lg:text-[2.8rem]">Informação patrimonial organizada, acessível e confiável.</h1>
+              <p className="mt-5 max-w-xl text-sm leading-7 text-white/70 sm:text-base">Ambiente institucional para consulta, acompanhamento e gestão dos bens patrimoniais da Fundação de Apoio à Pesquisa do Distrito Federal.</p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Button asChild size="lg" className="h-11 bg-[#e2a22a] px-5 font-semibold text-[#20313b] hover:bg-[#efb846]"><Link to="/painel">Acessar consulta patrimonial <ArrowRight className="ml-2 size-4" /></Link></Button>
+                <Button asChild size="lg" variant="outline" className="h-11 border-white/25 bg-transparent px-5 text-white hover:bg-white/10 hover:text-white"><Link to={adminPath}><ShieldCheck className="mr-2 size-4" /> Área administrativa</Link></Button>
+              </div>
+            </div>
+            <div className="relative hidden lg:block">
+              <div className="ml-auto max-w-[330px] rounded-lg border border-white/15 bg-white/[0.06] p-5 backdrop-blur-sm">
+                <div className="flex items-center justify-between border-b border-white/10 pb-4"><div className="flex items-center gap-2 text-sm font-medium text-white"><ClipboardList className="size-4 text-[#e2a22a]" /> Gestão patrimonial</div><span className="rounded bg-emerald-400/10 px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-emerald-200">Institucional</span></div>
+                <div className="space-y-4 py-5">
+                  {[{icon:Boxes,label:"Acervo patrimonial",detail:"Consulta de tombamentos"},{icon:FileText,label:"Termos de cessão",detail:"Relação de bens cedidos"},{icon:Building2,label:"Setores e unidades",detail:"Organização por localização"}].map((item)=><div key={item.label} className="flex items-center gap-3"><span className="grid size-9 place-items-center rounded-md bg-white/10 text-[#e2a22a]"><item.icon className="size-4" /></span><span><span className="block text-xs font-semibold text-white">{item.label}</span><span className="mt-0.5 block text-[10px] text-white/55">{item.detail}</span></span><CheckCircle2 className="ml-auto size-4 text-white/35" /></div>)}
+                </div>
+                <div className="border-t border-white/10 pt-3 text-[10px] tracking-wide text-white/45">FAPDF · DISTRITO FEDERAL</div>
+              </div>
             </div>
           </div>
+          <div className="absolute inset-x-0 bottom-0 h-1 bg-[#e2a22a]" />
         </section>
-
-        <section className="mt-12">
-          <div className="mb-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#365d77]">Navegação</p>
-            <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">O que você precisa acessar?</h2>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {cards.map((card) => (
-              <Link key={card.titulo} to={card.to} className="group rounded-2xl border border-white/80 bg-white/85 p-5 shadow-[0_8px_30px_rgba(31,55,70,0.06)] backdrop-blur transition-all hover:-translate-y-1 hover:border-[#365d77]/30 hover:shadow-[0_18px_45px_rgba(31,55,70,0.12)] sm:p-6">
-                <div className="flex items-start justify-between gap-4">
-                  <span className="grid size-12 place-items-center rounded-xl bg-[#365d77]/10 text-[#365d77] transition-colors group-hover:bg-[#365d77] group-hover:text-white"><card.icon className="size-6" /></span>
-                  <ArrowRight className="mt-1 size-5 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" />
-                </div>
-                <p className="mt-5 text-xs font-medium uppercase tracking-wide text-muted-foreground">{card.detalhe}</p>
-                <h3 className="mt-1 text-lg font-semibold">{card.titulo}</h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">{card.descricao}</p>
-              </Link>
-            ))}
+        <section className="mt-11">
+          <div className="mb-5"><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9a6a13]">Módulos do sistema</p><h2 className="mt-1.5 font-display text-xl font-semibold tracking-tight text-[#243746] sm:text-2xl">Acesso rápido</h2><p className="mt-1 text-sm text-slate-500">Selecione o ambiente que deseja acessar.</p></div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {cards.map((card)=><Link key={card.titulo} to={card.to} className="group rounded-lg border border-[#dce4e9] bg-white p-5 shadow-[0_2px_8px_rgba(25,45,60,0.025)] transition-all hover:-translate-y-0.5 hover:border-[#9aafbd] hover:shadow-[0_12px_30px_rgba(25,45,60,0.08)] sm:p-6">
+              <div className="flex items-start justify-between"><span className="grid size-10 place-items-center rounded-md bg-[#eaf0f4] text-[#365d77] transition-colors group-hover:bg-[#365d77] group-hover:text-white"><card.icon className="size-5" /></span><ArrowRight className="size-4 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-[#365d77]" /></div>
+              <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#9a6a13]">{card.detalhe}</p><h3 className="mt-1.5 font-display text-base font-semibold text-[#243746]">{card.titulo}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{card.descricao}</p>
+            </Link>)}
           </div>
         </section>
-
-        <section id="sobre" className="mt-12 scroll-mt-8 rounded-[2rem] border border-white/80 bg-white/80 px-6 py-8 shadow-[0_8px_30px_rgba(31,55,70,0.05)] backdrop-blur sm:px-10 sm:py-10">
-          <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#365d77]">Sobre a plataforma</p>
-            <h2 className="mt-2 font-display text-2xl font-semibold sm:text-3xl">Fundação de Apoio à Pesquisa do Distrito Federal</h2>
-            <h3 className="mt-2 text-base font-semibold text-muted-foreground">Gerência de Patrimônio e Transporte</h3>
-            <p className="mt-5 text-sm leading-7 text-muted-foreground sm:text-base">
-              Este hub reúne ferramentas digitais desenvolvidas para facilitar a organização, o gerenciamento de informações e o acompanhamento dos bens patrimoniais da FAPDF. A plataforma busca tornar as consultas mais práticas, apoiar o controle dos registros e centralizar informações importantes para as atividades da Gerência de Patrimônio e Transporte.
-            </p>
-            <div className="mt-7 grid gap-3 sm:grid-cols-3">
-              {[
-                { titulo: "Organização", descricao: "Informações estruturadas para facilitar o acompanhamento." },
-                { titulo: "Centralização", descricao: "Dados patrimoniais reunidos em um único ambiente." },
-                { titulo: "Eficiência", descricao: "Mais praticidade na consulta e no gerenciamento." },
-              ].map((item) => (
-                <div key={item.titulo} className="rounded-2xl border border-slate-100 bg-slate-50/90 p-4">
-                  <h4 className="font-semibold">{item.titulo}</h4>
-                  <p className="mt-1 text-sm leading-5 text-muted-foreground">{item.descricao}</p>
-                </div>
-              ))}
-            </div>
-          </div>
+        <section className="mt-10 grid gap-6 rounded-lg border border-[#dce4e9] bg-white p-6 sm:grid-cols-[1fr_auto] sm:items-center sm:px-8">
+          <div><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9a6a13]">Unidade responsável</p><h2 className="mt-1.5 font-display text-lg font-semibold text-[#243746]">Gerência de Patrimônio e Transporte</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500">Plataforma de apoio à organização, consulta e acompanhamento dos registros patrimoniais da Fundação de Apoio à Pesquisa do Distrito Federal.</p></div>
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 sm:border-l sm:border-[#dce4e9] sm:pl-8"><Building2 className="size-5 text-[#365d77]" /> FAPDF · GOVERNO DO DISTRITO FEDERAL</div>
         </section>
-
-        <footer className="mt-12 flex flex-col gap-1 border-t border-slate-200 pt-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <span>Controle Patrimonial FAPDF</span>
-          
-        </footer>
+        <footer className="mt-8 flex flex-col gap-1 border-t border-[#dce4e9] pt-4 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between"><span>Controle Patrimonial FAPDF</span><span>Ambiente institucional de consulta e gestão</span></footer>
       </main>
     </div>
   );

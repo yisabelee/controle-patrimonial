@@ -25,7 +25,7 @@ function Painel() {
         <h1 className="text-2xl font-semibold">Painel patrimonial</h1>
         <p className="text-sm text-muted-foreground">Indicadores calculados sobre os registros filtrados abaixo.</p>
       </div>
-      <DistribuicaoAcervo rows={estado.rows} />
+      <DistribuicaoAcervo rows={estado.rows} isLoadingAcervo={estado.isLoading} />
       <Kpis rows={estado.filtrados} />
       <Graficos rows={estado.filtrados} />
       <AcervoView estado={estado} />

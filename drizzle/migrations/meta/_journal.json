@@ -36,6 +36,13 @@
       "when": 1797361048245,
       "tag": "0004_restrict_termos_cessao_read_access",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797361187088,
+      "tag": "0005_require_authorized_role_for_termos_access",
+      "breakpoints": true
     }
   ]
 }

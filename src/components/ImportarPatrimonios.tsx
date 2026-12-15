@@ -189,7 +189,6 @@ export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes 
     setImportando(true);
     let sucesso = 0, ignoradas = linhas.filter((l) => l.status === "duplicada").length, erros = linhas.filter((l) => l.status === "erro").length;
     let responsavelIndisponivel = false;
-    const numerosImportados: string[] = [];
     for (let i = 0; i < prontos.length; i += 100) {
       const lote = prontos.slice(i, i + 100);
       const registros = lote.map((l) => ({
@@ -207,7 +206,7 @@ export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes 
       if (error) {
         erros += lote.length;
         toast.error(`Falha ao importar o lote iniciado na linha ${lote[0]?.linha ?? "?"}: ${error.message}`);
-      } else { sucesso += lote.length; numerosImportados.push(...lote.map((l) => l.numero)); }
+      } else { sucesso += lote.length; }
     }
     let vinculosCriados = 0;
     let falhaVinculos = false;

@@ -19,8 +19,7 @@ export type Database = {
           id: string
           numero_termo: string
           orgao_cessionario: string
-          localizacao_atual?: string | null
-          localizacao_atual?: string | null
+          localizacao_atual: string | null
           processo_sei: string | null
           data_assinatura: string | null
           vigencia_inicio: string | null
@@ -35,6 +34,7 @@ export type Database = {
           id?: string
           numero_termo: string
           orgao_cessionario: string
+          localizacao_atual?: string | null
           processo_sei?: string | null
           data_assinatura?: string | null
           vigencia_inicio?: string | null
@@ -49,6 +49,7 @@ export type Database = {
           id?: string
           numero_termo?: string
           orgao_cessionario?: string
+          localizacao_atual?: string | null
           processo_sei?: string | null
           data_assinatura?: string | null
           vigencia_inicio?: string | null

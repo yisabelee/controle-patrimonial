@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import { FileSpreadsheet, Upload, CheckCircle2 } from "lucide-react";
@@ -29,7 +29,6 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   setores: Opcao[];
   localizacoes: Opcao[];
-  termoId?: string;
 };
 
 const CAMPOS: { key: CampoPlanilha; label: string; required: boolean; aliases: string[] }[] = [
@@ -71,9 +70,20 @@ function nomeChave(value: string) {
   return value.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").replace(/\s+/g, " ");
 }
 
-export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes, termoId }: Props) {
+export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes }: Props) {
   const invalidar = useInvalidarAcervo();
   const queryClient = useQueryClient();
+  const [vincularTermo, setVincularTermo] = useState(false);
+  const [termoId, setTermoId] = useState("");
+  const { data: termos = [], isLoading: carregandoTermos } = useQuery({
+    queryKey: ["termos-cessao-importacao"],
+    enabled: open,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("termos_cessao").select("id,numero_termo,orgao_cessionario").order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   const [nomeArquivo, setNomeArquivo] = useState("");
   const [cabecalhos, setCabecalhos] = useState<string[]>([]);
   const [dados, setDados] = useState<unknown[][]>([]);
@@ -97,6 +107,7 @@ export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes,
     setNomeArquivo(""); setCabecalhos([]); setDados([]); setLinhas([]);
     setMapeamento({ numero: "", descricao: "", carga: "", localizacao: "", data: "", responsavel: "", status: "" });
     setFase("arquivo"); setResultado(null); setLendo(false); setImportando(false);
+    setVincularTermo(false); setTermoId("");
   }
   function fechar(value: boolean) {
     if (!value && !importando) { onOpenChange(false); limpar(); }
@@ -200,11 +211,11 @@ export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes,
     }
     let vinculosCriados = 0;
     let falhaVinculos = false;
-    const numerosParaVincular = termoId
+    const numerosParaVincular = vincularTermo && termoId
       ? [...new Set(linhas.filter((l) => l.status === "pronta" || l.status === "duplicada").map((l) => l.numero))]
       : [];
     let jaVinculadosEmOutroTermo = 0;
-    if (termoId && numerosParaVincular.length) {
+    if (vincularTermo && termoId && numerosParaVincular.length) {
       const { data: bensInseridos, error: erroConsulta } = await supabase.from("patrimonios").select("id").in("numero", numerosParaVincular);
       if (erroConsulta) falhaVinculos = true;
       else if (bensInseridos?.length) {
@@ -229,7 +240,7 @@ export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes,
       }
     }
     await invalidar();
-    if (termoId && numerosImportados.length) {
+    if (vincularTermo && termoId && numerosParaVincular.length) {
       await queryClient.invalidateQueries({ queryKey: ["termos-cessao-patrimonios"] });
       await queryClient.invalidateQueries({ queryKey: ["termos-cessao-patrimonios-distribuicao"] });
     }
@@ -237,7 +248,7 @@ export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes,
     setImportando(false);
     if (sucesso) toast.success(`${sucesso} patrimônio(s) importado(s).`);
     if (responsavelIndisponivel) toast.warning("A coluna de usuário não existe no banco ainda; os patrimônios foram importados sem salvar esse campo.");
-    if (termoId && numerosParaVincular.length) { if (falhaVinculos) toast.error("Não foi possível concluir todos os vínculos. Confira a relação de bens do termo."); else { toast.success(`${vinculosCriados} patrimônio(s) vinculado(s) ao termo de cessão.`); if (jaVinculadosEmOutroTermo) toast.warning(`${jaVinculadosEmOutroTermo} patrimônio(s) já estavam vinculados a outro termo e não foram transferidos.`); } }
+    if (vincularTermo && termoId && numerosParaVincular.length) { if (falhaVinculos) toast.error("Não foi possível concluir todos os vínculos. Confira a relação de bens do termo."); else { toast.success(`${vinculosCriados} patrimônio(s) vinculado(s) ao termo de cessão.`); if (jaVinculadosEmOutroTermo) toast.warning(`${jaVinculadosEmOutroTermo} patrimônio(s) já estavam vinculados a outro termo e não foram transferidos.`); } }
   }
 
   function baixarRelatorio() {
@@ -256,7 +267,7 @@ export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes,
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-6xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><FileSpreadsheet className="size-5 text-primary" /> Importar patrimônios por planilha</DialogTitle>
-          <DialogDescription>{termoId ? "Importe os patrimônios pela mesma planilha do cadastro. Os novos registros serão vinculados automaticamente a este Termo de Cessão." : "Importe tombamento, descrição, carga, localização atual, data da conferência, quem utiliza o bem e status patrimonial."}</DialogDescription>
+          <DialogDescription>"Importe os patrimônios e, se necessário, associe os registros a um Termo de Cessão."</DialogDescription>
         </DialogHeader>
 
         {fase === "arquivo" ? (
@@ -282,6 +293,26 @@ export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes,
               <div className="flex items-center gap-2"><FileSpreadsheet className="size-5 text-primary" /><span className="text-sm font-medium">{nomeArquivo}</span></div>
               <Button variant="outline" size="sm" onClick={() => { setFase("arquivo"); setLinhas([]); setResultado(null); }}>Trocar arquivo</Button>
             </div>
+            <section className="space-y-3 rounded-lg border p-4">
+              <div>
+                <p className="text-sm font-semibold">Os patrimônios pertencem a um Termo de Cessão?</p>
+                <p className="mt-1 text-xs text-muted-foreground">Escolha “Sim” para associar os tombamentos da planilha a um termo já cadastrado. Se escolher “Não”, a importação será feita normalmente.</p>
+              </div>
+              <div className="flex flex-wrap gap-4 text-sm">
+                <label className="flex items-center gap-2"><input type="radio" name="vincular-termo" checked={!vincularTermo} onChange={() => { setVincularTermo(false); setTermoId(""); }} /> Não</label>
+                <label className="flex items-center gap-2"><input type="radio" name="vincular-termo" checked={vincularTermo} onChange={() => setVincularTermo(true)} /> Sim</label>
+              </div>
+              {vincularTermo && (
+                <label className="block space-y-1.5 text-sm">
+                  <span className="font-medium">Selecione o Termo de Cessão *</span>
+                  <select className="h-10 w-full rounded-md border bg-background px-3" value={termoId} onChange={(e) => setTermoId(e.target.value)} disabled={carregandoTermos}>
+                    <option value="">{carregandoTermos ? "Carregando termos..." : "Selecione um termo"}</option>
+                    {termos.map((termo) => <option key={termo.id} value={termo.id}>{termo.numero_termo} — {termo.orgao_cessionario}</option>)}
+                  </select>
+                  {!carregandoTermos && termos.length === 0 && <p className="text-xs text-destructive">Não há Termos de Cessão cadastrados. Cadastre um termo antes de vinculá-lo.</p>}
+                </label>
+              )}
+            </section>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {CAMPOS.map((campo) => (
                 <label key={campo.key} className="space-y-1 text-sm">
@@ -294,7 +325,7 @@ export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes,
               ))}
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => void prepararImportacao()} disabled={importando}><CheckCircle2 className="size-4" /> Validar planilha</Button>
+              <Button onClick={() => void prepararImportacao()} disabled={importando || (vincularTermo && (!termoId || carregandoTermos))}><CheckCircle2 className="size-4" /> Validar planilha</Button>
               {linhas.length > 0 && <Button variant="outline" onClick={baixarRelatorio}>Baixar relatório de validação</Button>}
             </div>
             {linhas.length > 0 && (

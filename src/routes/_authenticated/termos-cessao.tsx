@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, Plus, Search, Pencil, Trash2, Download, Upload, X, CalendarDays, Building2 } from "lucide-react";
@@ -84,6 +84,23 @@ function TermosCessao() {
   const [salvando, setSalvando] = useState(false);
   const [bensSelecionados, setBensSelecionados] = useState<string[]>([]);
   const [buscaBem, setBuscaBem] = useState("");
+
+  // Atualiza a listagem para todos os usuários quando um termo é criado ou alterado.
+  useEffect(() => {
+    const canal = supabase
+      .channel("termos-cessao-atualizacao")
+      .on("postgres_changes", { event: "*", schema: "public", table: "termos_cessao" }, () => {
+        void qc.invalidateQueries({ queryKey: ["termos-cessao"] });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "termos_cessao_patrimonios" }, () => {
+        void qc.invalidateQueries({ queryKey: ["termos-cessao-patrimonios"] });
+      })
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(canal);
+    };
+  }, [qc]);
 
   const { data: termos = [], isLoading, error } = useQuery({
     queryKey: ["termos-cessao"],

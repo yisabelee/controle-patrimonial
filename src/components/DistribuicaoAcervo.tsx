@@ -31,7 +31,9 @@ export function DistribuicaoAcervo({ rows }: { rows: PatrimonioView[] }) {
       const termo = porPatrimonio.get(item.id);
       const nome = termo
         ? `${termo.numero_termo} — ${termo.orgao_cessionario}`
-        : (item.localizacao && item.localizacao !== "—" ? item.localizacao : item.setor);
+        : (item.setor !== "—" && item.localizacao !== "—" && item.setor !== item.localizacao
+          ? `${item.setor} — ${item.localizacao}`
+          : (item.localizacao !== "—" ? item.localizacao : item.setor));
       const chave = termo ? `termo:${termo.numero_termo}` : `local:${nome}`;
       const atual = grupos.get(chave) ?? { nome, quantidade: 0, tipo: termo ? "Termo de cessão" : "Localização / setor" };
       atual.quantidade += 1;

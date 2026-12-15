@@ -74,6 +74,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/termos-cessao': typeof AuthenticatedTermosCessaoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -89,9 +90,9 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/auth' | '/reset-password' | '/admin' | '/painel' | '/relatorios'
+    '/' | '/auth' | '/reset-password' | '/admin' | '/painel' | '/relatorios' | '/termos-cessao'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/reset-password' | '/admin' | '/painel' | '/relatorios'
+  to: '/' | '/auth' | '/reset-password' | '/admin' | '/painel' | '/relatorios' | '/termos-cessao'
   id:
     | '__root__'
     | '/'
@@ -101,6 +102,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/painel'
     | '/_authenticated/relatorios'
+    | '/_authenticated/termos-cessao'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {

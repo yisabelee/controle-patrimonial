@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AcervoView, useFiltrosAcervo } from "@/components/AcervoView";
 import { Graficos, Kpis } from "@/components/Indicadores";
+import { DistribuicaoAcervo } from "@/components/DistribuicaoAcervo";
 
 export const Route = createFileRoute("/_authenticated/painel")({
   head: () => ({
@@ -24,6 +25,7 @@ function Painel() {
         <h1 className="text-2xl font-semibold">Painel patrimonial</h1>
         <p className="text-sm text-muted-foreground">Indicadores calculados sobre os registros filtrados abaixo.</p>
       </div>
+      <DistribuicaoAcervo rows={estado.rows} />
       <Kpis rows={estado.filtrados} />
       <Graficos rows={estado.filtrados} />
       <AcervoView estado={estado} />

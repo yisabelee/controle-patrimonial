@@ -436,7 +436,7 @@ function TermosCessao() {
       )}
 
       {isLoading ? <div className="rounded-xl border p-8 text-center text-sm text-muted-foreground">Carregando termos de cessão...</div>
-        : error ? <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-sm text-destructive"><p className="font-semibold">Não foi possível carregar os termos de cessão.</p><p className="mt-2">Detalhes técnicos: {error.message}</p>{"code" in error && error.code && <p className="mt-1">Código: {error.code}</p>}{"details" in error && error.details && <p className="mt-1">Detalhes: {String(error.details)}</p>}{"hint" in error && error.hint && <p className="mt-1">Orientação do banco: {String(error.hint)}</p>}<p className="mt-2 text-xs">Envie esta mensagem ao suporte para identificar a correção necessária no banco de dados.</p></div>
+        : error ? <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-sm text-destructive"><p className="font-semibold">Não foi possível carregar os termos de cessão.</p><p className="mt-2">Detalhes técnicos: {error.message}</p><p className="mt-2 text-xs">Atualize a página e tente novamente.</p></div>
         : filtrados.length === 0 ? <div className="rounded-xl border border-dashed p-10 text-center"><FileText className="mx-auto size-9 text-muted-foreground/60" /><h2 className="mt-3 font-semibold">Nenhum termo encontrado</h2><p className="mt-1 text-sm text-muted-foreground">{termos.length ? "Altere os filtros para ver outros registros." : "Os termos de cessão cadastrados aparecerão aqui."}</p></div>
         : <div className="grid gap-3">{filtrados.map((termo) => {
           const status = situacao(termo);

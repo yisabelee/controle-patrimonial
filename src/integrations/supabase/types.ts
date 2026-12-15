@@ -14,54 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      termos_cessao: {
-        Row: {
-          id: string
-          numero_termo: string
-          orgao_cessionario: string
-          localizacao_atual: string | null
-          processo_sei: string | null
-          data_assinatura: string | null
-          vigencia_inicio: string | null
-          vigencia_fim: string | null
-          observacoes: string | null
-          arquivo_path: string | null
-          arquivo_nome: string | null
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          numero_termo: string
-          orgao_cessionario: string
-          localizacao_atual?: string | null
-          processo_sei?: string | null
-          data_assinatura?: string | null
-          vigencia_inicio?: string | null
-          vigencia_fim?: string | null
-          observacoes?: string | null
-          arquivo_path?: string | null
-          arquivo_nome?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          numero_termo?: string
-          orgao_cessionario?: string
-          localizacao_atual?: string | null
-          processo_sei?: string | null
-          data_assinatura?: string | null
-          vigencia_inicio?: string | null
-          vigencia_fim?: string | null
-          observacoes?: string | null
-          arquivo_path?: string | null
-          arquivo_nome?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
       conferencias: {
         Row: {
           created_at: string
@@ -74,6 +26,7 @@ export type Database = {
           registrado_por: string | null
           status: Database["public"]["Enums"]["status_conferencia"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data_conferencia: string
@@ -120,6 +73,7 @@ export type Database = {
           id: string
           nome: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -149,6 +103,7 @@ export type Database = {
           ultima_conferencia: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           descricao: string
@@ -201,6 +156,7 @@ export type Database = {
           id: string
           nome: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -222,6 +178,7 @@ export type Database = {
           id: string
           nome: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -242,6 +199,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]

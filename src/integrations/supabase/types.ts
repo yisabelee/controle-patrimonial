@@ -242,6 +242,43 @@ export type Database = {
         }
         Relationships: []
       }
+      termos_cessao_patrimonios: {
+        Row: {
+          created_at: string
+          id: string
+          patrimonio_id: string
+          termo_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          patrimonio_id: string
+          termo_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          patrimonio_id?: string
+          termo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "termos_cessao_patrimonios_patrimonio_id_fkey"
+            columns: ["patrimonio_id"]
+            isOneToOne: true
+            referencedRelation: "patrimonios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "termos_cessao_patrimonios_termo_id_fkey"
+            columns: ["termo_id"]
+            isOneToOne: false
+            referencedRelation: "termos_cessao"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string

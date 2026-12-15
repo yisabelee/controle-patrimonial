@@ -11,7 +11,7 @@ type Vinculo = {
 
 const CORES = ["#365d77", "#e2a22a", "#5b8a72", "#8a6ca8", "#d17b59", "#5d91a8", "#a58b58", "#7b8794", "#b56c86", "#6e9b91"];
 
-export function DistribuicaoAcervo({ rows }: { rows: PatrimonioView[] }) {
+export function DistribuicaoAcervo({ rows, isLoadingAcervo }: { rows: PatrimonioView[]; isLoadingAcervo: boolean }) {
   const { data: vinculos = [], isLoading, error } = useQuery({
     queryKey: ["termos-cessao-patrimonios-distribuicao"],
     queryFn: async (): Promise<Vinculo[]> => {
@@ -56,7 +56,7 @@ export function DistribuicaoAcervo({ rows }: { rows: PatrimonioView[] }) {
           <div className="text-2xl font-semibold tabular-nums">{total.toLocaleString("pt-BR")}</div>
         </div>
       </div>
-      {isLoading ? <p className="py-10 text-center text-sm text-muted-foreground">Carregando distribuição…</p>
+      {(isLoading || isLoadingAcervo) ? <p className="py-10 text-center text-sm text-muted-foreground">Carregando distribuição…</p>
         : error ? <p className="py-6 text-sm text-destructive">Não foi possível carregar os vínculos dos termos. Verifique se a migração da relação entre termos e patrimônios foi aplicada.</p>
         : dados.length === 0 ? <p className="py-10 text-center text-sm text-muted-foreground">Nenhum patrimônio cadastrado.</p>
         : (

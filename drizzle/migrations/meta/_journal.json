@@ -29,6 +29,13 @@
       "when": 1792156022036,
       "tag": "0003_restrict_profiles_read",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797361048245,
+      "tag": "0004_restrict_termos_cessao_read_access",
+      "breakpoints": true
     }
   ]
 }

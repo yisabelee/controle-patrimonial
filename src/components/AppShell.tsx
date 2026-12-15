@@ -7,6 +7,7 @@ import { usePapeis, useRealtimeSync } from "@/lib/data";
 import { Button } from "@/components/ui/button";
 
 const NAV = [
+  { to: "/", label: "Página inicial", description: "Apresentação do sistema", icon: Boxes },
   { to: "/painel", label: "Consulta patrimonial", description: "Acervo e indicadores", icon: LayoutDashboard },
   { to: "/termos-cessao", label: "Termos de cessão", description: "Bens cedidos a outros órgãos", icon: FileText },
 ] as const;
@@ -23,13 +24,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     qc.clear();
     await supabase.auth.signOut();
     await qc.invalidateQueries({ queryKey: ["papeis"] });
-    navigate({ to: "/painel", replace: true });
+    navigate({ to: "/", replace: true });
   }
 
   return (
     <div className="min-h-screen bg-background text-foreground lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
       <aside className="hidden min-h-screen flex-col border-r border-[#29485d] bg-[#203f53] text-white lg:sticky lg:top-0 lg:flex lg:h-screen">
-        <Link to="/painel" className="flex items-center gap-3 border-b border-white/10 px-6 py-6">
+        <Link to="/" className="flex items-center gap-3 border-b border-white/10 px-6 py-6">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#e2a22a] text-[#20313b]"><Boxes className="size-6" /></span>
           <span><span className="block font-display text-[15px] font-semibold tracking-tight">Controle Patrimonial</span><span className="mt-0.5 block text-[11px] tracking-wide text-white/60">FAPDF · DISTRITO FEDERAL</span></span>
         </Link>

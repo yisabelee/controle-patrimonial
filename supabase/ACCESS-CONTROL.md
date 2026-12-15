@@ -5,6 +5,7 @@
 1. Confirme em **Supabase → Authentication → Users** que a conta `lopesyasmin690@gmail.com` existe e está confirmada.
 2. Aplique as migrações nesta ordem:
    - `supabase/migrations/202612150001_create_termos_cessao.sql` (tabela, armazenamento dos PDFs e permissões do módulo Termos de Cessão)
+   - `supabase/migrations/202612150002_add_localizacao_atual_termos_cessao.sql` (campo opcional para registrar a localização física atual dos bens cedidos)
    - `supabase/migrations/202610150001_add_viewer_role.sql`
    - `supabase/migrations/202610150002_access_policies.sql`
    - `supabase/migrations/202610160001_restrict_admin_to_owner_email.sql`

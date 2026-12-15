@@ -153,6 +153,10 @@ function TermosCessao() {
       toast.error("Somente o ADM pode cadastrar ou alterar termos.");
       return;
     }
+    if (erroVinculos) {
+      toast.error("Não foi possível carregar os vínculos existentes. Atualize a página antes de salvar para não perder a relação de bens.");
+      return;
+    }
     if (!valor.numero_termo.trim() || !valor.orgao_cessionario.trim()) {
       toast.error("Informe o número do termo e o órgão cessionário.");
       return;
@@ -420,6 +424,12 @@ function TermosCessao() {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2"><h2 className="font-semibold">{termo.numero_termo}</h2><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${badge}`}>{status}</span></div>
                 <p className="mt-2 flex items-center gap-2 text-sm text-foreground"><Building2 className="size-4 shrink-0 text-muted-foreground" />{termo.orgao_cessionario}</p>
+                <div className="mt-2 text-xs text-muted-foreground">
+                  <span className="font-medium text-foreground">Patrimônios vinculados ({vinculos.filter((v) => v.termo_id === termo.id).length}):</span>{" "}
+                  {vinculos.filter((v) => v.termo_id === termo.id).length
+                    ? vinculos.filter((v) => v.termo_id === termo.id).map((v) => patrimonios.find((p) => p.id === v.patrimonio_id)?.numero ?? "Tombamento não localizado").join(", ")
+                    : "Nenhum bem vinculado"}
+                </div>
                 {termo.localizacao_atual && <p className="mt-1 text-sm text-muted-foreground"><span className="font-medium text-foreground">Localização atual:</span> {termo.localizacao_atual}</p>}
                 {termo.processo_sei && <p className="mt-1 text-sm text-muted-foreground">Processo SEI: {termo.processo_sei}</p>}
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">

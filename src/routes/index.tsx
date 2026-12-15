@@ -40,7 +40,7 @@ function Index() {
           <div className="relative grid gap-10 px-7 py-9 sm:px-10 sm:py-12 lg:grid-cols-[1.3fr_0.7fr] lg:items-center lg:px-14 lg:py-16">
             <div className="max-w-3xl">
               <div className="mb-5 inline-flex items-center gap-2 rounded-md border border-white/15 bg-white/[0.06] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.17em] text-white/75"><span className="size-1.5 rounded-full bg-[#e2a22a]" /> Gestão e controle patrimonial</div>
-              <h1 className="max-w-2xl font-display text-3xl font-semibold leading-[1.16] tracking-tight text-white sm:text-4xl lg:text-[2.8rem]">Informação patrimonial organizada, acessível e confiável.</h1>
+              <h1 className="max-w-2xl font-display text-3xl font-semibold leading-[1.16] tracking-tight text-white sm:text-4xl lg:text-[2.8rem]">Onde os bens da FAPDF são acompanhados de perto</h1>
               <p className="mt-5 max-w-xl text-sm leading-7 text-white/70 sm:text-base">Ambiente institucional para consulta, acompanhamento e gestão dos bens patrimoniais da Fundação de Apoio à Pesquisa do Distrito Federal.</p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Button asChild size="lg" className="h-11 bg-[#e2a22a] px-5 font-semibold text-[#20313b] hover:bg-[#efb846]"><Link to="/painel">Acessar consulta patrimonial <ArrowRight className="ml-2 size-4" /></Link></Button>

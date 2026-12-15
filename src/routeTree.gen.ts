@@ -52,11 +52,12 @@ const AuthenticatedRelatoriosRoute = AuthenticatedRelatoriosRouteImport.update({
   path: '/relatorios',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedTermosCessaoRoute = AuthenticatedTermosCessaoRouteImport.update({
-  id: '/termos-cessao',
-  path: '/termos-cessao',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
+const AuthenticatedTermosCessaoRoute =
+  AuthenticatedTermosCessaoRouteImport.update({
+    id: '/termos-cessao',
+    path: '/termos-cessao',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -90,9 +91,22 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/auth' | '/reset-password' | '/admin' | '/painel' | '/relatorios' | '/termos-cessao'
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/admin'
+    | '/painel'
+    | '/relatorios'
+    | '/termos-cessao'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/reset-password' | '/admin' | '/painel' | '/relatorios' | '/termos-cessao'
+  to:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/admin'
+    | '/painel'
+    | '/relatorios'
+    | '/termos-cessao'
   id:
     | '__root__'
     | '/'

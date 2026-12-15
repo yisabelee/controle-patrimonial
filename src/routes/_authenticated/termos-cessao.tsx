@@ -106,10 +106,10 @@ function TermosCessao() {
   const filtrados = useMemo(() => {
     const q = busca.trim().toLocaleLowerCase("pt-BR");
     return termos.filter((termo) => {
-      const texto = [termo.numero_termo, termo.orgao_cessionario, termo.localizacao_atual ?? "", termo.processo_sei ?? ""].join(" ").toLocaleLowerCase("pt-BR");
+      const texto = [termo.numero_termo, termo.orgao_cessionario, termo.localizacao_atual ?? "", ...(isAdmin ? [termo.processo_sei ?? ""] : [])].join(" ").toLocaleLowerCase("pt-BR");
       return (!q || texto.includes(q)) && (filtro === "Todos" || situacao(termo) === filtro);
     });
-  }, [termos, busca, filtro]);
+  }, [termos, busca, filtro, isAdmin]);
 
   function abrirNovo() {
     setEditando(null);
@@ -436,7 +436,7 @@ function TermosCessao() {
                     : "Nenhum bem vinculado"}
                 </div>
                 {termo.localizacao_atual && <p className="mt-1 text-sm text-muted-foreground"><span className="font-medium text-foreground">Localização atual:</span> {termo.localizacao_atual}</p>}
-                {termo.processo_sei && <p className="mt-1 text-sm text-muted-foreground">Processo SEI: {termo.processo_sei}</p>}
+                {termo.processo_sei && <p className="mt-1 text-sm text-muted-foreground">Processo SEI: <span className={!isAdmin ? "inline-block select-none blur-[5px]" : ""} aria-label={!isAdmin ? "Número do processo ocultado para usuários sem perfil ADM" : undefined}>{termo.processo_sei}</span>{!isAdmin && <span className="ml-2 text-xs"> (visível somente ao ADM)</span>}</p>}
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1"><CalendarDays className="size-3.5" /> Assinatura: {dataBR(termo.data_assinatura)}</span>
                   <span>Vigência: {dataBR(termo.vigencia_inicio)} a {dataBR(termo.vigencia_fim)}</span>

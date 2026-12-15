@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import { FileSpreadsheet, Upload, CheckCircle2 } from "lucide-react";
@@ -72,6 +73,7 @@ function nomeChave(value: string) {
 
 export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes, termoId }: Props) {
   const invalidar = useInvalidarAcervo();
+  const queryClient = useQueryClient();
   const [nomeArquivo, setNomeArquivo] = useState("");
   const [cabecalhos, setCabecalhos] = useState<string[]>([]);
   const [dados, setDados] = useState<unknown[][]>([]);
@@ -208,6 +210,10 @@ export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes,
       }
     }
     await invalidar();
+    if (termoId && numerosImportados.length) {
+      await queryClient.invalidateQueries({ queryKey: ["termos-cessao-patrimonios"] });
+      await queryClient.invalidateQueries({ queryKey: ["termos-cessao-patrimonios-distribuicao"] });
+    }
     setResultado({ sucesso, ignoradas, erros });
     setImportando(false);
     if (sucesso) toast.success(`${sucesso} patrimônio(s) importado(s).`);

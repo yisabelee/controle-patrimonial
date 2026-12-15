@@ -449,12 +449,14 @@ function TermosCessao() {
                 {termo.observacoes && <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">{termo.observacoes}</p>}
               </div>
               <div className="flex shrink-0 flex-wrap gap-2">
+                {isAdmin && <Button type="button" size="sm" variant="outline" onClick={() => setTermoImportacao(termo)}><FileSpreadsheet className="size-4" /> Importar planilha</Button>}
                 {termo.arquivo_path && <Button type="button" size="sm" variant="outline" onClick={() => abrirPdf(termo.arquivo_path!)}><Download className="size-4" /> Visualizar PDF</Button>}
                 {isAdmin && <><Button type="button" size="sm" variant="outline" onClick={() => abrirEdicao(termo)}><Pencil className="size-4" /> Editar</Button><Button type="button" size="sm" variant="destructive" onClick={() => void excluir(termo)}><Trash2 className="size-4" /> Excluir</Button></>}
               </div>
             </div>
           </article>;
         })}</div>}
+      {isAdmin && <ImportarPatrimonios open={!!termoImportacao} onOpenChange={(open) => { if (!open) setTermoImportacao(null); }} setores={setores.filter((item) => item.ativo)} localizacoes={localizacoes.filter((item) => item.ativo)} termoId={termoImportacao?.id} />}
     </div>
   );
 }

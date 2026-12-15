@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Boxes, FileBarChart, LayoutDashboard, ShieldCheck, Info } from "lucide-react";
+import { ArrowRight, Boxes, FileBarChart, LayoutDashboard, ShieldCheck, Info, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePapeis } from "@/lib/data";
 
@@ -27,6 +27,13 @@ function Index() {
       detalhe: "Patrimônio",
       icon: LayoutDashboard,
       to: "/painel" as const,
+    },
+    {
+      titulo: "Termos de cessão",
+      descricao: "Consulte os termos de cessão de bens patrimoniais da FAPDF para outros órgãos públicos.",
+      detalhe: "Cessões",
+      icon: FileText,
+      to: "/termos-cessao" as const,
     },
     {
       titulo: "Área do administrador",
@@ -95,7 +102,7 @@ function Index() {
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#365d77]">Navegação</p>
             <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">O que você precisa acessar?</h2>
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {cards.map((card) => (
               <Link key={card.titulo} to={card.to} className="group rounded-2xl border border-white/80 bg-white/85 p-5 shadow-[0_8px_30px_rgba(31,55,70,0.06)] backdrop-blur transition-all hover:-translate-y-1 hover:border-[#365d77]/30 hover:shadow-[0_18px_45px_rgba(31,55,70,0.12)] sm:p-6">
                 <div className="flex items-start justify-between gap-4">

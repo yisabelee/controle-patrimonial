@@ -193,6 +193,55 @@ export type Database = {
         }
         Relationships: []
       }
+      termos_cessao: {
+        Row: {
+          arquivo_nome: string | null
+          arquivo_path: string | null
+          created_at: string
+          data_assinatura: string | null
+          id: string
+          localizacao_atual: string | null
+          numero_termo: string
+          observacoes: string | null
+          orgao_cessionario: string
+          processo_sei: string | null
+          updated_at: string
+          vigencia_fim: string | null
+          vigencia_inicio: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          created_at?: string
+          data_assinatura?: string | null
+          id?: string
+          localizacao_atual?: string | null
+          numero_termo: string
+          observacoes?: string | null
+          orgao_cessionario: string
+          processo_sei?: string | null
+          updated_at?: string
+          vigencia_fim?: string | null
+          vigencia_inicio?: string | null
+        }
+        Update: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          created_at?: string
+          data_assinatura?: string | null
+          id?: string
+          localizacao_atual?: string | null
+          numero_termo?: string
+          observacoes?: string | null
+          orgao_cessionario?: string
+          processo_sei?: string | null
+          updated_at?: string
+          vigencia_fim?: string | null
+          vigencia_inicio?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string

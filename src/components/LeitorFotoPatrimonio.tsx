@@ -26,7 +26,7 @@ function carregarTesseract(): Promise<void> {
 
   tesseractPromise = new Promise<void>((resolve, reject) => {
     let script = document.querySelector<HTMLScriptElement>('script[data-tesseract="true"]');
-    if (script?.dataset.loaded === "true" && window.Tesseract) {
+    if (script?.dataset["loaded"] === "true" && window.Tesseract) {
       resolve();
       return;
     }
@@ -51,14 +51,14 @@ function carregarTesseract(): Promise<void> {
     script = document.createElement("script");
     script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
     script.async = true;
-    script.dataset.tesseract = "true";
+    script.dataset["tesseract"] = "true";
     const timeout = window.setTimeout(() => {
       tesseractPromise = null;
       reject(new Error("O leitor de texto demorou para carregar. Verifique sua conexão e tente novamente."));
     }, 20000);
     script.onload = () => {
       window.clearTimeout(timeout);
-      script!.dataset.loaded = "true";
+      script!.dataset["loaded"] = "true";
       if (window.Tesseract) resolve();
       else {
         tesseractPromise = null;
@@ -103,7 +103,10 @@ async function prepararImagens(arquivo: File): Promise<HTMLCanvasElement[]> {
       const pixels = contexto.getImageData(0, 0, canvas.width, canvas.height);
       const dados = pixels.data;
       for (let i = 0; i < dados.length; i += 4) {
-        const cinza = Math.round(dados[i] * 0.299 + dados[i + 1] * 0.587 + dados[i + 2] * 0.114);
+        const r = dados[i] ?? 0;
+        const g = dados[i + 1] ?? 0;
+        const b = dados[i + 2] ?? 0;
+        const cinza = Math.round(r * 0.299 + g * 0.587 + b * 0.114);
         const contraste = Math.max(0, Math.min(255, (cinza - 128) * 1.45 + 128));
         dados[i] = contraste;
         dados[i + 1] = contraste;
@@ -129,7 +132,8 @@ function extrairNumero(texto: string): string | null {
     .map((item) => item[0].replace(/\D/g, ""))
     .filter((numero) => numero.length === 11 && /^122\d{8}$/.test(numero));
 
-  if (candidatos.length) return candidatos[0];
+  const primeiro = candidatos[0];
+  if (primeiro) return primeiro;
 
   // OCR às vezes insere espaços entre os dígitos. Procura o padrão após normalizar
   // cada linha, mas nunca retorna números aleatórios como 345975.

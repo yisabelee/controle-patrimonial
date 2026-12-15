@@ -216,9 +216,13 @@ function TermosCessao() {
     toast.success("Termo excluído.");
   }
 
-  function abrirPdf(path: string) {
-    const { data } = supabase.storage.from("termos-cessao").getPublicUrl(path);
-    window.open(data.publicUrl, "_blank", "noopener,noreferrer");
+  async function abrirPdf(path: string) {
+    const { data, error } = await supabase.storage.from("termos-cessao").createSignedUrl(path, 60 * 10);
+    if (error || !data?.signedUrl) {
+      toast.error("Não foi possível abrir o PDF. Tente novamente.");
+      return;
+    }
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
 
   return (

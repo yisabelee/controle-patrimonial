@@ -92,7 +92,7 @@ export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes 
 
   function limpar() {
     setNomeArquivo(""); setCabecalhos([]); setDados([]); setLinhas([]);
-    setMapeamento({ numero: "", descricao: "", carga: "", localizacao: "", data: "", responsavel: "" });
+    setMapeamento({ numero: "", descricao: "", carga: "", localizacao: "", data: "", responsavel: "", status: "" });
     setFase("arquivo"); setResultado(null); setLendo(false); setImportando(false);
   }
   function fechar(value: boolean) {
@@ -142,13 +142,13 @@ export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes 
       const get = (campo: CampoPlanilha) => mapeamento[campo] === "" ? "" : texto(row[Number(mapeamento[campo])]);
       const numero = get("numero"), descricao = get("descricao"), carga = get("carga"), localizacao = get("localizacao"), dataRaw = get("data"), responsavel = get("responsavel"), statusRaw = get("status");
       const statusNormalizado = nomeChave(statusRaw).replace(/[ _-]/g, "");
+      const motivos: string[] = [];
       let statusPatrimonio: Linha["statusPatrimonio"] = "pendente";
       if (statusRaw) {
         if (["encontrado", "encontrada", "sim", "found"].includes(statusNormalizado)) statusPatrimonio = "encontrado";
         else if (["naoencontrado", "naoencontrada", "naolocalizado", "naolocalizada", "nao", "notfound"].includes(statusNormalizado)) statusPatrimonio = "nao_encontrado";
         else motivos.push(`Status inválido: “${statusRaw}”. Use ENCONTRADO ou NÃO ENCONTRADO.`);
       }
-      const motivos: string[] = [];
       const setor = mapaSetores.get(nomeChave(carga));
       const local = mapaLocais.get(nomeChave(localizacao));
       const data = dataRaw ? dataISO(row[Number(mapeamento.data)]) : null;

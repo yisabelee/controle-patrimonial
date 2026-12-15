@@ -121,3 +121,11 @@ create policy termos_cessao_arquivos_exclusao_admin
     and lower(coalesce(auth.jwt() ->> 'email', '')) = 'lopesyasmin690@gmail.com'
     and public.has_role('admin'::public.app_role, auth.uid())
   );
+
+create policy termos_cessao_arquivos_exclusao_permissao
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'termos-cessao'
+    and lower(coalesce(auth.jwt() ->> 'email', '')) = 'lopesyasmin690@gmail.com'
+    and public.has_role('admin'::public.app_role, auth.uid())
+  );

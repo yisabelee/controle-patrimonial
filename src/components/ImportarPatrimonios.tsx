@@ -28,6 +28,7 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   setores: Opcao[];
   localizacoes: Opcao[];
+  termoId?: string;
 };
 
 const CAMPOS: { key: CampoPlanilha; label: string; required: boolean; aliases: string[] }[] = [
@@ -69,7 +70,7 @@ function nomeChave(value: string) {
   return value.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").replace(/\s+/g, " ");
 }
 
-export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes }: Props) {
+export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes, termoId }: Props) {
   const invalidar = useInvalidarAcervo();
   const [nomeArquivo, setNomeArquivo] = useState("");
   const [cabecalhos, setCabecalhos] = useState<string[]>([]);
@@ -175,6 +176,7 @@ export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes 
     setImportando(true);
     let sucesso = 0, ignoradas = linhas.filter((l) => l.status === "duplicada").length, erros = linhas.filter((l) => l.status === "erro").length;
     let responsavelIndisponivel = false;
+    const numerosImportados: string[] = [];
     for (let i = 0; i < prontos.length; i += 100) {
       const lote = prontos.slice(i, i + 100);
       const registros = lote.map((l) => ({
@@ -192,13 +194,25 @@ export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes 
       if (error) {
         erros += lote.length;
         toast.error(`Falha ao importar o lote iniciado na linha ${lote[0]?.linha ?? "?"}: ${error.message}`);
-      } else sucesso += lote.length;
+      } else { sucesso += lote.length; numerosImportados.push(...lote.map((l) => l.numero)); }
+    }
+    let vinculosCriados = 0;
+    let falhaVinculos = false;
+    if (termoId && numerosImportados.length) {
+      const { data: bensInseridos, error: erroConsulta } = await supabase.from("patrimonios").select("id").in("numero", numerosImportados);
+      if (erroConsulta) falhaVinculos = true;
+      else if (bensInseridos?.length) {
+        const { data: vinculosInseridos, error: erroVinculos } = await supabase.from("termos_cessao_patrimonios").insert(bensInseridos.map((bem) => ({ termo_id: termoId, patrimonio_id: bem.id }))).select("patrimonio_id");
+        if (erroVinculos) falhaVinculos = true;
+        else vinculosCriados = vinculosInseridos?.length ?? 0;
+      }
     }
     await invalidar();
     setResultado({ sucesso, ignoradas, erros });
     setImportando(false);
     if (sucesso) toast.success(`${sucesso} patrimônio(s) importado(s).`);
     if (responsavelIndisponivel) toast.warning("A coluna de usuário não existe no banco ainda; os patrimônios foram importados sem salvar esse campo.");
+    if (termoId && numerosImportados.length) { if (falhaVinculos) toast.error("Os patrimônios foram cadastrados, mas não foi possível vinculá-los ao termo. Faça a vinculação manualmente."); else toast.success(`${vinculosCriados} patrimônio(s) vinculado(s) ao termo de cessão.`); }
   }
 
   function baixarRelatorio() {
@@ -217,7 +231,7 @@ export function ImportarPatrimonios({ open, onOpenChange, setores, localizacoes 
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-6xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><FileSpreadsheet className="size-5 text-primary" /> Importar patrimônios por planilha</DialogTitle>
-          <DialogDescription>Importe tombamento, descrição, carga, localização atual, data da conferência, quem utiliza o bem e status patrimonial.</DialogDescription>
+          <DialogDescription>{termoId ? "Importe os patrimônios pela mesma planilha do cadastro. Os novos registros serão vinculados automaticamente a este Termo de Cessão." : "Importe tombamento, descrição, carga, localização atual, data da conferência, quem utiliza o bem e status patrimonial."}</DialogDescription>
         </DialogHeader>
 
         {fase === "arquivo" ? (

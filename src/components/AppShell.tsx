@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Boxes, Home, LayoutDashboard, LogIn, LogOut, ShieldCheck } from "lucide-react";
+import { Boxes, Home, LayoutDashboard, LogIn, LogOut, ShieldCheck, FileText } from "lucide-react";
 import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePapeis, useRealtimeSync } from "@/lib/data";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 
 const NAV = [
   { to: "/painel", label: "Consulta patrimonial", icon: LayoutDashboard },
+  { to: "/termos-cessao", label: "Termos de cessão", icon: FileText },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {

@@ -1,14 +1,13 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, Plus, Search, Pencil, Trash2, Download, Upload, X, CalendarDays, Building2, FileSpreadsheet } from "lucide-react";
+import { FileText, Plus, Search, Pencil, Trash2, Download, Upload, X, CalendarDays, Building2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAcervo, usePapeis } from "@/lib/data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ImportarPatrimonios } from "@/components/ImportarPatrimonios";
 
 const ADMIN_EMAIL = "lopesyasmin690@gmail.com";
 
@@ -85,7 +84,6 @@ function TermosCessao() {
   const [salvando, setSalvando] = useState(false);
   const [bensSelecionados, setBensSelecionados] = useState<string[]>([]);
   const [buscaBem, setBuscaBem] = useState("");
-  const [termoImportacao, setTermoImportacao] = useState<Termo | null>(null);
 
   const { data: termos = [], isLoading, error } = useQuery({
     queryKey: ["termos-cessao"],
@@ -95,9 +93,6 @@ function TermosCessao() {
       return data as Termo[];
     },
   });
-
-  const { data: setores = [] } = useQuery({ queryKey: ["setores"], queryFn: async () => { const { data, error } = await supabase.from("setores").select("id,nome,ativo").order("nome"); if (error) throw error; return data ?? []; } });
-  const { data: localizacoes = [] } = useQuery({ queryKey: ["localizacoes"], queryFn: async () => { const { data, error } = await supabase.from("localizacoes").select("id,nome,ativo").order("nome"); if (error) throw error; return data ?? []; } });
 
   const { data: vinculos = [], error: erroVinculos } = useQuery({
     queryKey: ["termos-cessao-patrimonios"],
@@ -449,14 +444,12 @@ function TermosCessao() {
                 {termo.observacoes && <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">{termo.observacoes}</p>}
               </div>
               <div className="flex shrink-0 flex-wrap gap-2">
-                {isAdmin && <Button type="button" size="sm" variant="outline" onClick={() => setTermoImportacao(termo)}><FileSpreadsheet className="size-4" /> Importar planilha</Button>}
                 {termo.arquivo_path && <Button type="button" size="sm" variant="outline" onClick={() => abrirPdf(termo.arquivo_path!)}><Download className="size-4" /> Visualizar PDF</Button>}
                 {isAdmin && <><Button type="button" size="sm" variant="outline" onClick={() => abrirEdicao(termo)}><Pencil className="size-4" /> Editar</Button><Button type="button" size="sm" variant="destructive" onClick={() => void excluir(termo)}><Trash2 className="size-4" /> Excluir</Button></>}
               </div>
             </div>
           </article>;
         })}</div>}
-      {isAdmin && <ImportarPatrimonios open={!!termoImportacao} onOpenChange={(open) => { if (!open) setTermoImportacao(null); }} setores={setores.filter((item) => item.ativo)} localizacoes={localizacoes.filter((item) => item.ativo)} termoId={termoImportacao?.id} />}
     </div>
   );
 }

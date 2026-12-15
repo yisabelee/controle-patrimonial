@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, Plus, Search, Pencil, Trash2, Download, Upload, X, CalendarDays, Building2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { usePapeis } from "@/lib/data";
+import { useAcervo, usePapeis } from "@/lib/data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -72,6 +72,7 @@ function situacao(termo: Termo) {
 
 function TermosCessao() {
   const { data: papeis } = usePapeis();
+  const { rows: patrimonios } = useAcervo();
   const isAdmin = Boolean(papeis?.admin && papeis.email?.trim().toLowerCase() === ADMIN_EMAIL);
   const qc = useQueryClient();
   const [busca, setBusca] = useState("");
@@ -81,6 +82,8 @@ function TermosCessao() {
   const [valor, setValor] = useState<FormValue>(VAZIO);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [bensSelecionados, setBensSelecionados] = useState<string[]>([]);
+  const [buscaBem, setBuscaBem] = useState("");
 
   const { data: termos = [], isLoading, error } = useQuery({
     queryKey: ["termos-cessao"],
@@ -88,6 +91,15 @@ function TermosCessao() {
       const { data, error } = await supabase.from("termos_cessao").select("*").order("created_at", { ascending: false });
       if (error) throw error;
       return data as Termo[];
+    },
+  });
+
+  const { data: vinculos = [], error: erroVinculos } = useQuery({
+    queryKey: ["termos-cessao-patrimonios"],
+    queryFn: async (): Promise<{ termo_id: string; patrimonio_id: string }[]> => {
+      const { data, error } = await supabase.from("termos_cessao_patrimonios").select("termo_id, patrimonio_id");
+      if (error) throw error;
+      return data ?? [];
     },
   });
 
@@ -103,6 +115,8 @@ function TermosCessao() {
     setEditando(null);
     setValor(VAZIO);
     setArquivo(null);
+    setBensSelecionados([]);
+    setBuscaBem("");
     setFormAberto(true);
   }
 
@@ -119,6 +133,8 @@ function TermosCessao() {
       observacoes: termo.observacoes ?? "",
     });
     setArquivo(null);
+    setBensSelecionados(vinculos.filter((v) => v.termo_id === termo.id).map((v) => v.patrimonio_id));
+    setBuscaBem("");
     setFormAberto(true);
   }
 
@@ -127,6 +143,8 @@ function TermosCessao() {
     setEditando(null);
     setValor(VAZIO);
     setArquivo(null);
+    setBensSelecionados([]);
+    setBuscaBem("");
   }
 
   async function salvar(e: React.FormEvent<HTMLFormElement>) {
@@ -183,15 +201,41 @@ function TermosCessao() {
       updated_at: new Date().toISOString(),
     };
 
+    let termoId = editando?.id ?? null;
     const result = editando
       ? await supabase.from("termos_cessao").update(payload).eq("id", editando.id)
-      : await supabase.from("termos_cessao").insert(payload);
+      : await supabase.from("termos_cessao").insert(payload).select("id").single();
 
     if (result.error) {
       if (novoArquivoPath) await supabase.storage.from("termos-cessao").remove([novoArquivoPath]);
       setSalvando(false);
       toast.error(result.error.code === "23505" ? "Já existe um termo cadastrado com esse número." : "Não foi possível salvar. Confirme se a migração do banco foi aplicada e se sua conta tem perfil ADM.");
       return;
+    }
+    if (!editando) termoId = result.data?.id ?? null;
+    if (!termoId) {
+      setSalvando(false);
+      toast.error("O termo foi salvo, mas não foi possível identificar seu registro para vincular os bens.");
+      return;
+    }
+
+    const { error: erroRemocaoVinculos } = await supabase.from("termos_cessao_patrimonios").delete().eq("termo_id", termoId);
+    if (erroRemocaoVinculos) {
+      setSalvando(false);
+      toast.error("O termo foi salvo, mas não foi possível atualizar a relação de bens.");
+      return;
+    }
+    if (bensSelecionados.length) {
+      const { error: erroInclusaoVinculos } = await supabase.from("termos_cessao_patrimonios").insert(
+        bensSelecionados.map((patrimonio_id) => ({ termo_id: termoId!, patrimonio_id })),
+      );
+      if (erroInclusaoVinculos) {
+        setSalvando(false);
+        toast.error(erroInclusaoVinculos.code === "23505"
+          ? "Um ou mais patrimônios já estão vinculados a outro Termo de Cessão."
+          : "O termo foi salvo, mas não foi possível vincular todos os patrimônios.");
+        return;
+      }
     }
 
     if (novoArquivoPath && editando?.arquivo_path) {
@@ -200,6 +244,8 @@ function TermosCessao() {
     setSalvando(false);
     fecharForm();
     await qc.invalidateQueries({ queryKey: ["termos-cessao"] });
+    await qc.invalidateQueries({ queryKey: ["termos-cessao-patrimonios"] });
+    await qc.invalidateQueries({ queryKey: ["termos-cessao-patrimonios-distribuicao"] });
     toast.success(editando ? "Termo atualizado." : "Termo cadastrado.");
   }
 
@@ -213,6 +259,8 @@ function TermosCessao() {
     }
     if (termo.arquivo_path) await supabase.storage.from("termos-cessao").remove([termo.arquivo_path]);
     await qc.invalidateQueries({ queryKey: ["termos-cessao"] });
+    await qc.invalidateQueries({ queryKey: ["termos-cessao-patrimonios"] });
+    await qc.invalidateQueries({ queryKey: ["termos-cessao-patrimonios-distribuicao"] });
     toast.success("Termo excluído.");
   }
 
@@ -287,6 +335,59 @@ function TermosCessao() {
               <label className="grid gap-1.5 text-sm font-medium">Fim da vigência
                 <Input type="date" value={valor.vigencia_fim} onChange={(e) => setValor({ ...valor, vigencia_fim: e.target.value })} />
               </label>
+            </div>
+            <div className="space-y-3 rounded-lg border p-4">
+              <div>
+                <h3 className="text-sm font-semibold">Bens vinculados ao termo</h3>
+                <p className="mt-1 text-xs font-normal text-muted-foreground">Pesquise pelo número de tombamento e adicione cada patrimônio, como na consulta patrimonial. Um bem só pode estar vinculado a um termo por vez.</p>
+              </div>
+              <Input
+                value={buscaBem}
+                onChange={(e) => setBuscaBem(e.target.value)}
+                placeholder="Pesquisar tombamento ou descrição do bem..."
+              />
+              {buscaBem.trim() && (
+                <div className="max-h-52 space-y-1 overflow-y-auto rounded-md border p-2">
+                  {patrimonios
+                    .filter((item) => !item.is_teste)
+                    .filter((item) => {
+                      const q = buscaBem.trim().toLocaleLowerCase("pt-BR");
+                      return item.numero.toLocaleLowerCase("pt-BR").includes(q)
+                        || item.descricao.toLocaleLowerCase("pt-BR").includes(q);
+                    })
+                    .slice(0, 12)
+                    .map((item) => {
+                      const vinculo = vinculos.find((v) => v.patrimonio_id === item.id && v.termo_id !== editando?.id);
+                      const selecionado = bensSelecionados.includes(item.id);
+                      return (
+                        <div key={item.id} className="flex items-center justify-between gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted/60">
+                          <div className="min-w-0">
+                            <div className="font-medium">{item.numero} — {item.descricao}</div>
+                            <div className="text-xs text-muted-foreground">{item.setor} · {item.localizacao}</div>
+                          </div>
+                          <Button type="button" size="sm" variant={selecionado ? "secondary" : "outline"} disabled={!!vinculo || selecionado} onClick={() => setBensSelecionados((atual) => [...atual, item.id])}>
+                            {vinculo ? "Em outro termo" : selecionado ? "Adicionado" : "Adicionar"}
+                          </Button>
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+              <div className="space-y-1">
+                <div className="text-xs font-medium text-muted-foreground">{bensSelecionados.length} bem(ns) vinculado(s)</div>
+                {bensSelecionados.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum patrimônio adicionado.</p> : (
+                  <div className="flex flex-wrap gap-2">
+                    {bensSelecionados.map((id) => {
+                      const item = patrimonios.find((p) => p.id === id);
+                      return <span key={id} className="inline-flex items-center gap-1 rounded-md bg-muted px-2.5 py-1.5 text-xs">
+                        {item ? `${item.numero} — ${item.descricao}` : id}
+                        <button type="button" className="ml-1 text-muted-foreground hover:text-destructive" onClick={() => setBensSelecionados((atual) => atual.filter((x) => x !== id))} aria-label="Remover patrimônio">×</button>
+                      </span>;
+                    })}
+                  </div>
+                )}
+              </div>
+              {erroVinculos && <p className="text-xs text-destructive">Não foi possível carregar os vínculos já existentes. A edição dos bens pode ficar incompleta.</p>}
             </div>
             <label className="grid gap-1.5 text-sm font-medium">Observações
               <Textarea rows={3} maxLength={3000} placeholder="Informações complementares sobre a cessão..." value={valor.observacoes} onChange={(e) => setValor({ ...valor, observacoes: e.target.value })} />

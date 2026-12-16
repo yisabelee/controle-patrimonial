@@ -95,7 +95,12 @@ function TermosCessao() {
       .on("postgres_changes", { event: "*", schema: "public", table: "termos_cessao_patrimonios" }, () => {
         void qc.invalidateQueries({ queryKey: ["termos-cessao-patrimonios"] });
       })
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          void qc.invalidateQueries({ queryKey: ["termos-cessao"] });
+          void qc.invalidateQueries({ queryKey: ["termos-cessao-patrimonios"] });
+        }
+      });
 
     return () => {
       void supabase.removeChannel(canal);
@@ -105,10 +110,17 @@ function TermosCessao() {
   const { data: termos = [], isLoading, error } = useQuery({
     queryKey: ["termos-cessao"],
     queryFn: async (): Promise<Termo[]> => {
-      const { data, error } = await supabase.from("termos_cessao").select("*").order("created_at", { ascending: false });
+      const { data, error } = await supabase
+        .from("termos_cessao")
+        .select("*")
+        .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as Termo[];
+      return (data ?? []) as Termo[];
     },
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 
   const { data: vinculos = [], error: erroVinculos } = useQuery({

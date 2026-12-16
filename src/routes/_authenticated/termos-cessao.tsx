@@ -5,26 +5,12 @@ import { FileText, Plus, Search, Pencil, Trash2, Download, Upload, X, CalendarDa
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAcervo, usePapeis } from "@/lib/data";
+import { termosCessaoQuery, vinculosTermosQuery, type Termo } from "@/lib/termos-cessao";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 const ADMIN_EMAIL = "lopesyasmin690@gmail.com";
-
-type Termo = {
-  id: string;
-  numero_termo: string;
-  orgao_cessionario: string;
-  localizacao_atual: string | null;
-  processo_sei: string | null;
-  data_assinatura: string | null;
-  vigencia_inicio: string | null;
-  vigencia_fim: string | null;
-  observacoes: string | null;
-  arquivo_path: string | null;
-  arquivo_nome: string | null;
-  created_at: string;
-};
 
 type FormValue = {
   numero_termo: string;
@@ -50,6 +36,16 @@ const VAZIO: FormValue = {
 
 export const Route = createFileRoute("/_authenticated/termos-cessao")({
   ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Termos de Cessão — Controle Patrimonial FAPDF" },
+      { name: "description", content: "Consulta pública dos Termos de Cessão e dos bens patrimoniais vinculados." },
+      { property: "og:title", content: "Termos de Cessão — Controle Patrimonial FAPDF" },
+      { property: "og:description", content: "Consulta pública dos Termos de Cessão e dos bens patrimoniais vinculados." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: TermosCessao,
 });
 
@@ -85,52 +81,42 @@ function TermosCessao() {
   const [bensSelecionados, setBensSelecionados] = useState<string[]>([]);
   const [buscaBem, setBuscaBem] = useState("");
 
-  // Atualiza a listagem para todos os usuários quando um termo é criado ou alterado.
+  // O aviso não contém dados do termo; cada cliente refaz sua consulta com suas permissões.
   useEffect(() => {
+    let inscritoAnteriormente = false;
+    let temporizador: ReturnType<typeof setTimeout> | undefined;
+    const atualizar = () => {
+      if (temporizador) clearTimeout(temporizador);
+      temporizador = setTimeout(() => {
+        void Promise.all([
+          qc.invalidateQueries({ queryKey: ["termos-cessao"] }),
+          qc.invalidateQueries({ queryKey: ["termos-cessao-patrimonios"] }),
+          qc.invalidateQueries({ queryKey: ["termos-cessao-patrimonios-distribuicao"] }),
+        ]);
+      }, 150);
+    };
     const canal = supabase
-      .channel("termos-cessao-atualizacao")
-      .on("postgres_changes", { event: "*", schema: "public", table: "termos_cessao" }, () => {
-        void qc.invalidateQueries({ queryKey: ["termos-cessao"] });
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "termos_cessao_patrimonios" }, () => {
-        void qc.invalidateQueries({ queryKey: ["termos-cessao-patrimonios"] });
-      })
+      .channel("termos-cessao", { config: { private: true } })
+      .on("broadcast", { event: "termos_atualizados" }, atualizar)
       .subscribe((status) => {
-        if (status === "SUBSCRIBED") {
-          void qc.invalidateQueries({ queryKey: ["termos-cessao"] });
-          void qc.invalidateQueries({ queryKey: ["termos-cessao-patrimonios"] });
+        if (status !== "SUBSCRIBED") return;
+        if (inscritoAnteriormente) {
+          atualizar();
+          return;
         }
+        inscritoAnteriormente = true;
+        const estado = qc.getQueryState(["termos-cessao"]);
+        if (estado && estado.fetchStatus !== "fetching" && Date.now() - estado.dataUpdatedAt > 10_000) atualizar();
       });
 
     return () => {
+      if (temporizador) clearTimeout(temporizador);
       void supabase.removeChannel(canal);
     };
   }, [qc]);
 
-  const { data: termos = [], isLoading, error } = useQuery({
-    queryKey: ["termos-cessao"],
-    queryFn: async (): Promise<Termo[]> => {
-      const { data, error } = await supabase
-        .from("termos_cessao")
-        .select("*")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as Termo[];
-    },
-    staleTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
-  });
-
-  const { data: vinculos = [], error: erroVinculos } = useQuery({
-    queryKey: ["termos-cessao-patrimonios"],
-    queryFn: async (): Promise<{ termo_id: string; patrimonio_id: string }[]> => {
-      const { data, error } = await supabase.from("termos_cessao_patrimonios").select("termo_id, patrimonio_id");
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
+  const { data: termos = [], isLoading, error } = useQuery(termosCessaoQuery);
+  const { data: vinculos = [], error: erroVinculos } = useQuery(vinculosTermosQuery);
 
   const filtrados = useMemo(() => {
     const q = busca.trim().toLocaleLowerCase("pt-BR");
@@ -328,7 +314,7 @@ function TermosCessao() {
         <div className="grid gap-3 sm:grid-cols-[1fr_220px]">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={busca} onChange={(e) => setBusca(e.target.value)} className="pl-9" placeholder="Pesquisar por termo, órgão ou processo SEI..." />
+            <Input value={busca} onChange={(e) => setBusca(e.target.value)} className="pl-9" placeholder={isAdmin ? "Pesquisar por termo, órgão ou processo SEI..." : "Pesquisar por termo, órgão ou localização..."} />
           </div>
           <select className="h-10 rounded-md border border-input bg-background px-3 text-sm" value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Filtrar situação">
             {["Todos", "Vigente", "Próximo do vencimento", "Vencido", "Sem prazo informado"].map((s) => <option key={s}>{s}</option>)}
@@ -448,7 +434,7 @@ function TermosCessao() {
       )}
 
       {isLoading ? <div className="rounded-xl border p-8 text-center text-sm text-muted-foreground">Carregando termos de cessão...</div>
-        : error ? <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-sm text-destructive"><p className="font-semibold">Não foi possível carregar os termos de cessão.</p><p className="mt-2">Detalhes técnicos: {error.message}</p><p className="mt-2 text-xs">Atualize a página e tente novamente.</p></div>
+        : error ? <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-sm text-destructive"><p className="font-semibold">Não foi possível carregar os termos de cessão.</p><p className="mt-2">Detalhes técnicos: {error instanceof Error ? error.message : "Erro inesperado."}</p><p className="mt-2 text-xs">Atualize a página e tente novamente.</p></div>
         : filtrados.length === 0 ? <div className="rounded-xl border border-dashed p-10 text-center"><FileText className="mx-auto size-9 text-muted-foreground/60" /><h2 className="mt-3 font-semibold">Nenhum termo encontrado</h2><p className="mt-1 text-sm text-muted-foreground">{termos.length ? "Altere os filtros para ver outros registros." : "Os termos de cessão cadastrados aparecerão aqui."}</p></div>
         : <div className="grid gap-3">{filtrados.map((termo) => {
           const status = situacao(termo);
@@ -465,7 +451,7 @@ function TermosCessao() {
                     : "Nenhum bem vinculado"}
                 </div>
                 {termo.localizacao_atual && <p className="mt-1 text-sm text-muted-foreground"><span className="font-medium text-foreground">Localização atual:</span> {termo.localizacao_atual}</p>}
-                {termo.processo_sei && <p className="mt-1 text-sm text-muted-foreground">Processo SEI: <span className={!isAdmin ? "inline-block select-none blur-[5px]" : ""} aria-label={!isAdmin ? "Número do processo ocultado para usuários sem perfil ADM" : undefined}>{termo.processo_sei}</span>{!isAdmin && <span className="ml-2 text-xs"> (visível somente ao ADM)</span>}</p>}
+                {isAdmin && termo.processo_sei && <p className="mt-1 text-sm text-muted-foreground">Processo SEI: {termo.processo_sei}</p>}
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1"><CalendarDays className="size-3.5" /> Assinatura: {dataBR(termo.data_assinatura)}</span>
                   <span>Vigência: {dataBR(termo.vigencia_inicio)} a {dataBR(termo.vigencia_fim)}</span>
@@ -473,7 +459,7 @@ function TermosCessao() {
                 {termo.observacoes && <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">{termo.observacoes}</p>}
               </div>
               <div className="flex shrink-0 flex-wrap gap-2">
-                {termo.arquivo_path && <Button type="button" size="sm" variant="outline" onClick={() => abrirPdf(termo.arquivo_path!)}><Download className="size-4" /> Visualizar PDF</Button>}
+                {papeis?.conferente && termo.arquivo_path && <Button type="button" size="sm" variant="outline" onClick={() => abrirPdf(termo.arquivo_path!)}><Download className="size-4" /> Visualizar PDF</Button>}
                 {isAdmin && <><Button type="button" size="sm" variant="outline" onClick={() => abrirEdicao(termo)}><Pencil className="size-4" /> Editar</Button><Button type="button" size="sm" variant="destructive" onClick={() => void excluir(termo)}><Trash2 className="size-4" /> Excluir</Button></>}
               </div>
             </div>

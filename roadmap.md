@@ -3,9 +3,12 @@
 ## Concluído
 - [x] Diagnosticar estrutura da tabela `termos_cessao` no banco (colunas, tipos, `localizacao_atual`, migrações aplicadas) — sem alterar nada.
 
+## Concluído nesta etapa
+- [x] Consulta pública de termos e vínculos sem enviar processo SEI nem caminhos de PDF a visitantes.
+- [x] Atualização em tempo real por avisos sem dados, com recarga das consultas após cadastro, edição, vínculos e exclusão.
+- [x] Validação em navegador com administradora e visitante: cadastro, vínculo, PDF, edição, exclusão e atualização imediata.
+
 ## Em aberto
-- [ ] Corrigir a consulta pública de Termos de Cessão, ocultando o processo SEI e os PDFs de visitantes sem perfil autorizado.
-- [ ] Configurar a atualização em tempo real da listagem pública de termos e vínculos.
-- [ ] Registrar as migrações do módulo Termos de Cessão no histórico de migrações do projeto (hoje o schema existe no banco, mas não está no diário de migrações).
-- [ ] Validar em navegador o fluxo completo de Termos de Cessão: consulta pública, cadastrar termo, anexar PDF, abrir pelo link assinado, editar e excluir.
+- [ ] Registrar as migrações iniciais do módulo Termos de Cessão no histórico de migrações do projeto.
+- [ ] Abrir um PDF pelo link assinado em uma conta autorizada.
 - [ ] Validar em navegador os fluxos de login, conferência física e exportação de PDF/Excel.

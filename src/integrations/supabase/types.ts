@@ -310,6 +310,23 @@ export type Database = {
         }
         Returns: boolean
       }
+      listar_termos_cessao: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          arquivo_nome: string
+          arquivo_path: string
+          created_at: string
+          data_assinatura: string
+          id: string
+          localizacao_atual: string
+          numero_termo: string
+          observacoes: string
+          orgao_cessionario: string
+          processo_sei: string
+          vigencia_fim: string
+          vigencia_inicio: string
+        }[]
+      }
       pode_conferir: { Args: { _user_id: string }; Returns: boolean }
       registrar_conferencia: {
         Args: {

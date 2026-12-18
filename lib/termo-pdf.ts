@@ -169,7 +169,7 @@ export async function exportarTermoCessaoPdf(
 }
 
 
-/** Gera um único PDF consolidado da listagem de Termos de Cessão, respeitando os filtros aplicados na tela. */
+/** Gera um PDF consolidado da listagem, com uma linha por bem e colunas patrimoniais separadas. */
 export async function exportarListaTermosCessaoPdf(
   termos: Termo[],
   vinculos: VinculoTermo[],
@@ -180,33 +180,45 @@ export async function exportarListaTermosCessaoPdf(
   const autoTable = (await import("jspdf-autotable")).default;
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const largura = doc.internal.pageSize.getWidth();
-  const azul: [number, number, number] = [54, 93, 119];
-  const dourado: [number, number, number] = [226, 162, 42];
+  const azul: [number, number, number] = [31, 58, 77];
   const emitidoEm = new Date().toLocaleString("pt-BR");
   const dataHoje = new Date();
   dataHoje.setHours(0, 0, 0, 0);
-  const data = (v: string | null) => v ? dataBR(v) : "—";
-  const linhas = termos.map((termo) => {
+
+  // Uma linha para cada bem vinculado, mantendo as informações do termo identificadas.
+  const linhas: (string | number)[][] = [];
+  for (const termo of termos) {
     const ids = new Set(vinculos.filter((v) => v.termo_id === termo.id).map((v) => v.patrimonio_id));
-    const bens = patrimonios.filter((p) => ids.has(p.id) && !p.is_teste);
+    const bens = patrimonios
+      .filter((p) => ids.has(p.id) && !p.is_teste)
+      .sort((a, b) => a.numero.localeCompare(b.numero, "pt-BR", { numeric: true }));
     const prazo = termo.vigencia_fim
       ? (new Date(`${termo.vigencia_fim}T00:00:00`).getTime() < dataHoje.getTime() ? "Vencido" : "Vigente")
       : "Sem prazo";
-    return [
+    const dadosTermo = [
       termo.numero_termo,
       termo.orgao_cessionario,
-      termo.localizacao_atual || "—",
-      bens.length ? bens.map((b) => `${b.numero} — ${b.descricao || "Descrição não informada"}`).join("\n") : "Nenhum bem vinculado",
-      data(termo.data_assinatura),
-      `${data(termo.vigencia_inicio)} a ${data(termo.vigencia_fim)}`,
-      prazo,
       ...(incluirProcessoSei ? [termo.processo_sei || "—"] : []),
     ];
-  });
+    if (bens.length) {
+      for (const bem of bens) {
+        linhas.push([
+          ...dadosTermo,
+          bem.numero,
+          bem.descricao || "Descrição não informada",
+          bem.localizacao || termo.localizacao_atual || "—",
+          bem.setor || "—",
+          prazo,
+        ]);
+      }
+    } else {
+      linhas.push([...dadosTermo, "—", "Nenhum bem vinculado", termo.localizacao_atual || "—", "—", prazo]);
+    }
+  }
 
   doc.setProperties({
-    title: "Relação de Termos de Cessão",
-    subject: "Relatório consolidado dos Termos de Cessão e bens vinculados",
+    title: "Relação de Termos de Cessão e Bens Vinculados",
+    subject: "Relatório patrimonial consolidado dos Termos de Cessão",
     author: "Fundação de Apoio à Pesquisa do Distrito Federal - FAPDF",
     creator: "Controle Patrimonial FAPDF",
   });
@@ -224,27 +236,36 @@ export async function exportarListaTermosCessaoPdf(
   doc.setTextColor(35, 45, 55);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
-  doc.text("Relação de Termos de Cessão", 12, 38);
-  doc.setDrawColor(...dourado);
+  doc.text("Relação de Termos de Cessão e Bens Vinculados", 12, 38);
+  doc.setDrawColor(226, 162, 42);
   doc.setLineWidth(1);
   doc.line(12, 42, largura - 12, 42);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
-  doc.text(`Total de termos: ${termos.length} · Emitido em ${emitidoEm}`, 12, 49);
+  doc.text(`Total de termos: ${termos.length} · Total de bens vinculados: ${linhas.filter((l) => l[(incluirProcessoSei ? 3 : 2)] !== "—").length} · Emitido em ${emitidoEm}`, 12, 49);
 
+  const cabecalho = [
+    "Número do termo",
+    "Órgão cessionário",
+    ...(incluirProcessoSei ? ["Processo SEI"] : []),
+    "Tombamento",
+    "Descrição do bem",
+    "Localização atual",
+    "Setor da carga",
+    "Situação",
+  ];
   autoTable(doc, {
     startY: 54,
     margin: { left: 12, right: 12, bottom: 16 },
-    head: [[
-      "Número do termo", "Órgão cessionário", "Localização atual", "Bens vinculados (tombamento e descrição)",
-      "Assinatura", "Vigência", "Situação", ...(incluirProcessoSei ? ["Processo SEI"] : []),
-    ]],
-    body: linhas.length ? linhas : [["Nenhum termo encontrado", "", "", "", "", "", "", ...(incluirProcessoSei ? [""] : [])]],
+    head: [cabecalho],
+    body: linhas.length ? linhas : [["Nenhum termo encontrado", "", ...(incluirProcessoSei ? [""] : []), "", "", "", "", ""]],
     theme: "grid",
-    headStyles: { fillColor: azul, textColor: [255, 255, 255], fontStyle: "bold", fontSize: 7 },
-    styles: { font: "helvetica", fontSize: 7, cellPadding: 2, overflow: "linebreak", valign: "top", textColor: [45, 55, 65] },
-    columnStyles: { 3: { cellWidth: 72 } },
+    headStyles: { fillColor: azul, textColor: [255, 255, 255], fontStyle: "bold", fontSize: 7.5 },
+    styles: { font: "helvetica", fontSize: 7.2, cellPadding: 2, overflow: "linebreak", valign: "top", textColor: [45, 55, 65] },
     alternateRowStyles: { fillColor: [247, 249, 250] },
+    columnStyles: incluirProcessoSei
+      ? { 0: { cellWidth: 23 }, 1: { cellWidth: 31 }, 2: { cellWidth: 25 }, 3: { cellWidth: 22 }, 4: { cellWidth: 65 }, 5: { cellWidth: 36 }, 6: { cellWidth: 28 }, 7: { cellWidth: "auto" } }
+      : { 0: { cellWidth: 25 }, 1: { cellWidth: 35 }, 2: { cellWidth: 24 }, 3: { cellWidth: 68 }, 4: { cellWidth: 40 }, 5: { cellWidth: 30 }, 6: { cellWidth: "auto" } },
   });
 
   const totalPaginas = doc.getNumberOfPages();

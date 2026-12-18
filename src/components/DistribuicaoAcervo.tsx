@@ -56,7 +56,7 @@ export function DistribuicaoAcervo({rows,isLoadingAcervo,onFilter}:{rows:Patrimo
         if(termo) {
           const orgao=(termo.orgao_cessionario||"Órgão não informado").trim();
           const sigla=orgao.match(/\b(SLU|SEEDF|SMDF|SEGOV)\b/i)?.[0]?.toUpperCase();
-          add("cessao",termo.id,sigla||orgao,sigla?orgao:("Termo "+termo.numero_termo+" · "+orgao),bem);
+          add("cessao",termo.id,sigla||orgao,bem,"Termo nº "+termo.numero_termo+" · "+orgao);
         } else if(SETORES.has(cat)) add("fapdf",cat,cat,bem);
         else {
           const nome=bem.setor?.trim()&&bem.setor!=="—"?bem.setor.trim():"Categoria não informada";
@@ -115,8 +115,8 @@ export function DistribuicaoAcervo({rows,isLoadingAcervo,onFilter}:{rows:Patrimo
         </div>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border p-2">{cabecalho("ocioso","Bens ociosos",dados.ocioso,true)}<div className="px-2 pb-2 text-3xl font-semibold tabular-nums" style={{color:CORES.ocioso}}>{numero(dados.ocioso.total)}</div></div>
-        <div className="rounded-lg border p-2">{cabecalho("inservivel","Bens inservíveis",dados.inservivel,true)}<div className="px-2 pb-2 text-3xl font-semibold tabular-nums" style={{color:CORES.inservivel}}>{numero(dados.inservivel.total)}</div></div>
+        <div className="rounded-lg border p-3"><button type="button" onClick={()=>selecionar("ocioso",dados.ocioso.ids)} aria-pressed={selecionado==="ocioso"} className={"flex w-full items-center justify-between rounded text-left hover:bg-muted/60 "+(selecionado==="ocioso"?"bg-muted":"")}><span className="font-semibold">Bens ociosos</span><span className="text-xs text-muted-foreground">{percentual(dados.ocioso.total,dados.total)}% do total geral</span></button><button type="button" onClick={()=>selecionar("ocioso",dados.ocioso.ids)} className="mt-1 block w-full text-left text-3xl font-semibold tabular-nums" style={{color:CORES.ocioso}}>{numero(dados.ocioso.total)}</button></div>
+        <div className="rounded-lg border p-3"><button type="button" onClick={()=>selecionar("inservivel",dados.inservivel.ids)} aria-pressed={selecionado==="inservivel"} className={"flex w-full items-center justify-between rounded text-left hover:bg-muted/60 "+(selecionado==="inservivel"?"bg-muted":"")}><span className="font-semibold">Bens inservíveis</span><span className="text-xs text-muted-foreground">{percentual(dados.inservivel.total,dados.total)}% do total geral</span></button><button type="button" onClick={()=>selecionar("inservivel",dados.inservivel.ids)} className="mt-1 block w-full text-left text-3xl font-semibold tabular-nums" style={{color:CORES.inservivel}}>{numero(dados.inservivel.total)}</button></div>
       </div>
       {dados.outros.total>0&&<div className="mt-4 rounded-lg border border-amber-500/50 bg-amber-50/50 p-3 text-sm text-amber-950 dark:bg-amber-950/20 dark:text-amber-100"><strong>Atenção: há categorias fora dos grupos definidos.</strong> Outros reúne {numero(dados.outros.total)} bem(ns): {dados.outros.itens.map(i=>i.nome+" ("+i.quantidade+")").join(", ")}. Esses registros foram mantidos no total.</div>}
       {(errorTermos||errorVinculos)&&<p className="mt-3 text-sm text-destructive">Não foi possível carregar todos os vínculos de cessão. A classificação pode estar incompleta.</p>}

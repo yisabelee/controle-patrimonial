@@ -26,8 +26,8 @@ function Painel() {
         <p className="text-sm text-muted-foreground">Indicadores calculados sobre os registros filtrados abaixo.</p>
       </div>
       <DistribuicaoAcervo rows={estado.rows} isLoadingAcervo={estado.isLoading} onFilter={estado.setFiltroDistribuicao} />
-      <Kpis rows={estado.filtrados} />
-      <Graficos rows={estado.filtrados} />
+      <Kpis rows={estado.filtradosConsulta} />
+      <Graficos rows={estado.filtradosConsulta} />
       <AcervoView estado={estado} />
     </div>
   );

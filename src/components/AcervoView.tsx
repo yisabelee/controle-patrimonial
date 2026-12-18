@@ -14,8 +14,13 @@ import { aplicarFiltros, descreverFiltros, FILTROS_VAZIOS, type Filtros, type Pa
 export function useFiltrosAcervo() {
   const acervo = useAcervo();
   const [f, setF] = useState<Filtros>(FILTROS_VAZIOS);
-  const filtrados = useMemo(() => aplicarFiltros(acervo.rows, f), [acervo.rows, f]);
-  return { ...acervo, f, setF, filtrados };
+  const [idsDistribuicao, setIdsDistribuicao] = useState<string[] | null>(null);
+  const filtradosConsulta = useMemo(() => aplicarFiltros(acervo.rows, f), [acervo.rows, f]);
+  const filtrados = useMemo(
+    () => idsDistribuicao ? filtradosConsulta.filter((item) => idsDistribuicao.includes(item.id)) : filtradosConsulta,
+    [filtradosConsulta, idsDistribuicao],
+  );
+  return { ...acervo, f, setF, filtrados, filtradosConsulta, setFiltroDistribuicao: setIdsDistribuicao };
 }
 
 export function AcervoView({ estado }: { estado: ReturnType<typeof useFiltrosAcervo> }) {

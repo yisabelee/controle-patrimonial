@@ -60,12 +60,18 @@ export async function exportarTermoCessaoPdf(
   doc.text("CONTROLE PATRIMONIAL · RELATÓRIO DE TERMO DE CESSÃO", 14, 25);
   doc.setTextColor(35, 45, 55);
 
+  const tituloTermo = termo.numero_termo.toLocaleLowerCase("pt-BR").includes("termo de cessão")
+    ? termo.numero_termo
+    : `Termo de Cessão nº ${termo.numero_termo}`;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(14);
-  doc.text(termo.numero_termo, 14, 40);
+  doc.text(tituloTermo, 14, 40);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.text(`Órgão cessionário: ${texto(termo.orgao_cessionario)}`, 14, 47);
   doc.setDrawColor(...dourado);
   doc.setLineWidth(1.2);
-  doc.line(14, 44, largura - 14, 44);
+  doc.line(14, 51, largura - 14, 51);
 
   const dados: string[][] = [
     ["Órgão cessionário", texto(termo.orgao_cessionario), "Localização atual", texto(termo.localizacao_atual)],
@@ -81,7 +87,7 @@ export async function exportarTermoCessaoPdf(
   }
 
   autoTable(doc, {
-    startY: 49,
+    startY: 56,
     margin: { left: 14, right: 14 },
     body: dados,
     theme: "grid",

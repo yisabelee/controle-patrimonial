@@ -167,3 +167,93 @@ export async function exportarTermoCessaoPdf(
 
   doc.save(nomeArquivo(termo.numero_termo));
 }
+
+
+/** Gera um único PDF consolidado da listagem de Termos de Cessão, respeitando os filtros aplicados na tela. */
+export async function exportarListaTermosCessaoPdf(
+  termos: Termo[],
+  vinculos: VinculoTermo[],
+  patrimonios: PatrimonioView[],
+  incluirProcessoSei: boolean,
+): Promise<void> {
+  const { jsPDF } = await import("jspdf");
+  const autoTable = (await import("jspdf-autotable")).default;
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const largura = doc.internal.pageSize.getWidth();
+  const azul: [number, number, number] = [54, 93, 119];
+  const dourado: [number, number, number] = [226, 162, 42];
+  const emitidoEm = new Date().toLocaleString("pt-BR");
+  const dataHoje = new Date();
+  dataHoje.setHours(0, 0, 0, 0);
+  const data = (v: string | null) => v ? dataBR(v) : "—";
+  const linhas = termos.map((termo) => {
+    const ids = new Set(vinculos.filter((v) => v.termo_id === termo.id).map((v) => v.patrimonio_id));
+    const bens = patrimonios.filter((p) => ids.has(p.id) && !p.is_teste);
+    const prazo = termo.vigencia_fim
+      ? (new Date(`${termo.vigencia_fim}T00:00:00`).getTime() < dataHoje.getTime() ? "Vencido" : "Vigente")
+      : "Sem prazo";
+    return [
+      termo.numero_termo,
+      termo.orgao_cessionario,
+      termo.localizacao_atual || "—",
+      bens.length ? bens.map((b) => b.numero).join(", ") : "Nenhum bem vinculado",
+      data(termo.data_assinatura),
+      `${data(termo.vigencia_inicio)} a ${data(termo.vigencia_fim)}`,
+      prazo,
+      ...(incluirProcessoSei ? [termo.processo_sei || "—"] : []),
+    ];
+  });
+
+  doc.setProperties({
+    title: "Relação de Termos de Cessão",
+    subject: "Relatório consolidado dos Termos de Cessão e bens vinculados",
+    author: "Fundação de Apoio à Pesquisa do Distrito Federal - FAPDF",
+    creator: "Controle Patrimonial FAPDF",
+  });
+  doc.setFillColor(...azul);
+  doc.rect(0, 0, largura, 27, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(14);
+  doc.text("GOVERNO DO DISTRITO FEDERAL", 12, 10);
+  doc.setFontSize(11);
+  doc.text("FUNDAÇÃO DE APOIO À PESQUISA DO DISTRITO FEDERAL – FAPDF", 12, 18);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.text("CONTROLE PATRIMONIAL · RELAÇÃO DE TERMOS DE CESSÃO", 12, 23);
+  doc.setTextColor(35, 45, 55);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  doc.text("Relação de Termos de Cessão", 12, 38);
+  doc.setDrawColor(...dourado);
+  doc.setLineWidth(1);
+  doc.line(12, 42, largura - 12, 42);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.text(`Total de termos: ${termos.length} · Emitido em ${emitidoEm}`, 12, 49);
+
+  autoTable(doc, {
+    startY: 54,
+    margin: { left: 12, right: 12, bottom: 16 },
+    head: [[
+      "Número do termo", "Órgão cessionário", "Localização atual", "Bens vinculados (tombamentos)",
+      "Assinatura", "Vigência", "Situação", ...(incluirProcessoSei ? ["Processo SEI"] : []),
+    ]],
+    body: linhas.length ? linhas : [["Nenhum termo encontrado", "", "", "", "", "", "", ...(incluirProcessoSei ? [""] : [])]],
+    theme: "grid",
+    headStyles: { fillColor: azul, textColor: [255, 255, 255], fontStyle: "bold", fontSize: 7 },
+    styles: { font: "helvetica", fontSize: 7, cellPadding: 2, overflow: "linebreak", valign: "top", textColor: [45, 55, 65] },
+    alternateRowStyles: { fillColor: [247, 249, 250] },
+  });
+
+  const totalPaginas = doc.getNumberOfPages();
+  for (let pagina = 1; pagina <= totalPaginas; pagina++) {
+    doc.setPage(pagina);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(100, 110, 120);
+    doc.text("Controle Patrimonial FAPDF", 12, doc.internal.pageSize.getHeight() - 7);
+    doc.text(`Página ${pagina} de ${totalPaginas}`, largura - 12, doc.internal.pageSize.getHeight() - 7, { align: "right" });
+  }
+  doc.save("relacao_termos_cessao.pdf");
+}

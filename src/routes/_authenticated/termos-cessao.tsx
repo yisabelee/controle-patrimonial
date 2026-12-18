@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAcervo, usePapeis } from "@/lib/data";
 import { baixarPdfTermo, termosCessaoQuery, vinculosTermosQuery, type Termo } from "@/lib/termos-cessao";
-import { exportarListaTermosCessaoPdf } from "@/lib/termo-pdf";
+import { exportarListaTermosCessaoPdf, exportarTermoCessaoPdf } from "@/lib/termo-pdf";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -72,8 +72,13 @@ function TermosCessao() {
   const { rows: patrimonios } = useAcervo();
   const isAdmin = Boolean(papeis?.admin && papeis.email?.trim().toLowerCase() === ADMIN_EMAIL);
   const qc = useQueryClient();
-  const [busca, setBusca] = useState("");
+  const [filtroNumero, setFiltroNumero] = useState("");
+  const [filtroOrgao, setFiltroOrgao] = useState("");
+  const [filtroTombamento, setFiltroTombamento] = useState("");
+  const [filtroDescricao, setFiltroDescricao] = useState("");
+  const [filtroLocalizacao, setFiltroLocalizacao] = useState("");
   const [filtro, setFiltro] = useState("Todos");
+  const [termosSelecionados, setTermosSelecionados] = useState<string[]>([]);
   const [formAberto, setFormAberto] = useState(false);
   const [editando, setEditando] = useState<Termo | null>(null);
   const [valor, setValor] = useState<FormValue>(VAZIO);
@@ -121,12 +126,26 @@ function TermosCessao() {
   const { data: vinculos = [], error: erroVinculos } = useQuery(vinculosTermosQuery);
 
   const filtrados = useMemo(() => {
-    const q = busca.trim().toLocaleLowerCase("pt-BR");
+    const normalizar = (valor: string) => valor.trim().toLocaleLowerCase("pt-BR");
+    const numero = normalizar(filtroNumero);
+    const orgao = normalizar(filtroOrgao);
+    const tombamento = normalizar(filtroTombamento);
+    const descricao = normalizar(filtroDescricao);
+    const localizacao = normalizar(filtroLocalizacao);
+
     return termos.filter((termo) => {
-      const texto = [termo.numero_termo, termo.orgao_cessionario, termo.localizacao_atual ?? "", ...(isAdmin ? [termo.processo_sei ?? ""] : [])].join(" ").toLocaleLowerCase("pt-BR");
-      return (!q || texto.includes(q)) && (filtro === "Todos" || situacao(termo) === filtro);
+      const ids = new Set(vinculos.filter((v) => v.termo_id === termo.id).map((v) => v.patrimonio_id));
+      const bensDoTermo = patrimonios.filter((bem) => ids.has(bem.id) && !bem.is_teste);
+      const correspondeBem = (!tombamento || bensDoTermo.some((bem) => bem.numero.toLocaleLowerCase("pt-BR").includes(tombamento)))
+        && (!descricao || bensDoTermo.some((bem) => (bem.descricao ?? "").toLocaleLowerCase("pt-BR").includes(descricao)))
+        && (!localizacao || bensDoTermo.some((bem) => (bem.localizacao ?? "").toLocaleLowerCase("pt-BR").includes(localizacao))
+          || (termo.localizacao_atual ?? "").toLocaleLowerCase("pt-BR").includes(localizacao));
+      return termo.numero_termo.toLocaleLowerCase("pt-BR").includes(numero)
+        && termo.orgao_cessionario.toLocaleLowerCase("pt-BR").includes(orgao)
+        && correspondeBem
+        && (filtro === "Todos" || situacao(termo) === filtro);
     });
-  }, [termos, busca, filtro, isAdmin]);
+  }, [termos, vinculos, patrimonios, filtroNumero, filtroOrgao, filtroTombamento, filtroDescricao, filtroLocalizacao, filtro]);
 
   function abrirNovo() {
     setEditando(null);
@@ -290,21 +309,55 @@ function TermosCessao() {
     toast.success("Termo excluído.");
   }
 
-  async function exportarPdfLista() {
-    if (!filtrados.length) {
-      toast.error("Não há termos para exportar.");
-      return;
-    }
+  async function exportarPdfIndividual(termo: Termo) {
     setExportandoPdf(true);
     try {
-      await exportarListaTermosCessaoPdf(filtrados, vinculos, patrimonios, isAdmin);
-      toast.success(`PDF gerado com ${filtrados.length} termo(s)`);
+      await exportarTermoCessaoPdf(termo, vinculos, patrimonios, isAdmin);
+      toast.success(`PDF do ${termo.numero_termo} gerado.`);
     } catch (e) {
       console.error(e);
-      toast.error("Falha ao gerar o PDF dos Termos de Cessão.");
+      toast.error(`Não foi possível gerar o PDF do ${termo.numero_termo}.`);
     } finally {
       setExportandoPdf(false);
     }
+  }
+
+  async function exportarPdfsSelecionados() {
+    const selecionados = filtrados.filter((termo) => termosSelecionados.includes(termo.id));
+    if (!selecionados.length) {
+      toast.error("Selecione ao menos um termo para gerar os PDFs.");
+      return;
+    }
+    setExportandoPdf(true);
+    let gerados = 0;
+    try {
+      for (const termo of selecionados) {
+        await exportarTermoCessaoPdf(termo, vinculos, patrimonios, isAdmin);
+        gerados += 1;
+        await new Promise((resolve) => window.setTimeout(resolve, 350));
+      }
+      toast.success(`${gerados} PDF(s) individual(is) gerado(s).`);
+      setTermosSelecionados((atuais) => atuais.filter((id) => !selecionados.some((termo) => termo.id === id)));
+    } catch (e) {
+      console.error(e);
+      toast.error(`Foram gerados ${gerados} PDF(s). Ocorreu uma falha nos demais downloads.`);
+    } finally {
+      setExportandoPdf(false);
+    }
+  }
+
+  function alternarSelecao(termoId: string) {
+    setTermosSelecionados((atuais) => atuais.includes(termoId)
+      ? atuais.filter((id) => id !== termoId)
+      : [...atuais, termoId]);
+  }
+
+  function alternarTodosFiltrados() {
+    const idsVisiveis = filtrados.map((termo) => termo.id);
+    const todosSelecionados = idsVisiveis.length > 0 && idsVisiveis.every((id) => termosSelecionados.includes(id));
+    setTermosSelecionados((atuais) => todosSelecionados
+      ? atuais.filter((id) => !idsVisiveis.includes(id))
+      : [...new Set([...atuais, ...idsVisiveis])]);
   }
 
   async function abrirPdf(path: string) {
@@ -345,25 +398,50 @@ function TermosCessao() {
 
       <div className="flex flex-wrap items-center gap-2">
         <p className="mr-auto text-sm text-muted-foreground">
-          {isLoading ? "Carregando…" : `${filtrados.length} termo(s)`}
-          {busca.trim() || filtro !== "Todos" ? " · resultado(s) filtrado(s)" : ""}
+          {isLoading ? "Carregando…" : `${filtrados.length} termo(s) encontrado(s)`}
+          {termosSelecionados.length > 0 ? ` · ${termosSelecionados.filter((id) => filtrados.some((t) => t.id === id)).length} selecionado(s)` : ""}
         </p>
-        <Button type="button" variant="outline" size="sm" disabled={exportandoPdf || isLoading || filtrados.length === 0} onClick={() => void exportarPdfLista()}>
-          <FileText className="size-4" /> {exportandoPdf ? "Gerando..." : "PDF"}
+        <Button type="button" variant="outline" size="sm" disabled={exportandoPdf || isLoading || !filtrados.some((termo) => termosSelecionados.includes(termo.id))} onClick={() => void exportarPdfsSelecionados()}>
+          <FileText className="size-4" /> {exportandoPdf ? "Gerando..." : "Gerar PDFs selecionados"}
         </Button>
       </div>
 
       <section className="rounded-xl border bg-card p-4 sm:p-5">
-        <div className="grid gap-3 sm:grid-cols-[1fr_220px]">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={busca} onChange={(e) => setBusca(e.target.value)} className="pl-9" placeholder={isAdmin ? "Pesquisar por termo, órgão ou processo SEI..." : "Pesquisar por termo, órgão ou localização..."} />
-          </div>
-          <select className="h-10 rounded-md border border-input bg-background px-3 text-sm" value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Filtrar situação">
-            {["Todos", "Vigente", "Próximo do vencimento", "Vencido", "Sem prazo informado"].map((s) => <option key={s}>{s}</option>)}
-          </select>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold">Filtros de pesquisa</h2>
+          <Button type="button" variant="ghost" size="sm" onClick={() => {
+            setFiltroNumero(""); setFiltroOrgao(""); setFiltroTombamento(""); setFiltroDescricao(""); setFiltroLocalizacao(""); setFiltro("Todos"); setTermosSelecionados([]);
+          }}>Limpar filtros</Button>
         </div>
-
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="grid gap-1 text-xs font-medium text-muted-foreground">Número do termo de cessão
+            <Input value={filtroNumero} onChange={(e) => setFiltroNumero(e.target.value)} placeholder="Ex.: 02/2026" />
+          </label>
+          <label className="grid gap-1 text-xs font-medium text-muted-foreground">Órgão cessionário
+            <Input value={filtroOrgao} onChange={(e) => setFiltroOrgao(e.target.value)} placeholder="Nome do órgão" />
+          </label>
+          <label className="grid gap-1 text-xs font-medium text-muted-foreground">Número do bem (tombamento)
+            <Input value={filtroTombamento} onChange={(e) => setFiltroTombamento(e.target.value)} placeholder="Número de tombamento" />
+          </label>
+          <label className="grid gap-1 text-xs font-medium text-muted-foreground">Descrição do bem
+            <Input value={filtroDescricao} onChange={(e) => setFiltroDescricao(e.target.value)} placeholder="Descrição do patrimônio" />
+          </label>
+          <label className="grid gap-1 text-xs font-medium text-muted-foreground">Localização atual
+            <Input value={filtroLocalizacao} onChange={(e) => setFiltroLocalizacao(e.target.value)} placeholder="Localização do bem" />
+          </label>
+          <label className="grid gap-1 text-xs font-medium text-muted-foreground">Situação do termo
+            <select className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground" value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Filtrar situação">
+              {["Todos", "Vigente", "Próximo do vencimento", "Vencido", "Sem prazo informado"].map((s) => <option key={s}>{s}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" className="size-4 accent-primary" checked={filtrados.length > 0 && filtrados.every((termo) => termosSelecionados.includes(termo.id))} onChange={alternarTodosFiltrados} />
+            Selecionar todos os termos encontrados
+          </label>
+          <span className="text-xs text-muted-foreground">Cada termo selecionado será baixado em um PDF separado.</span>
+        </div>
       </section>
 
       {formAberto && isAdmin && (
@@ -481,7 +559,11 @@ function TermosCessao() {
           return <article key={termo.id} className="rounded-xl border bg-card p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2"><h2 className="font-semibold">{termo.numero_termo}</h2><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${badge}`}>{status}</span></div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input type="checkbox" className="size-4 accent-primary" checked={termosSelecionados.includes(termo.id)} onChange={() => alternarSelecao(termo.id)} aria-label={`Selecionar ${termo.numero_termo}`} />
+                  <h2 className="font-semibold">{termo.numero_termo}</h2>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${badge}`}>{status}</span>
+                </div>
                 <p className="mt-2 flex items-center gap-2 text-sm text-foreground"><Building2 className="size-4 shrink-0 text-muted-foreground" />{termo.orgao_cessionario}</p>
                 <div className="mt-2 text-xs text-muted-foreground">
                   <span className="font-medium text-foreground">Patrimônios vinculados ({vinculos.filter((v) => v.termo_id === termo.id).length}):</span>{" "}
@@ -498,7 +580,8 @@ function TermosCessao() {
                 {termo.observacoes && <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">{termo.observacoes}</p>}
               </div>
               <div className="flex shrink-0 flex-wrap gap-2">
-                {papeis?.conferente && termo.arquivo_path && <Button type="button" size="sm" variant="outline" onClick={() => abrirPdf(termo.arquivo_path!)}><Download className="size-4" /> Visualizar PDF</Button>}
+                <Button type="button" size="sm" variant="outline" disabled={exportandoPdf} onClick={() => void exportarPdfIndividual(termo)}><FileText className="size-4" /> Gerar PDF</Button>
+                {papeis?.conferente && termo.arquivo_path && <Button type="button" size="sm" variant="outline" onClick={() => abrirPdf(termo.arquivo_path!)}><Download className="size-4" /> Visualizar anexo</Button>}
                 {isAdmin && <><Button type="button" size="sm" variant="outline" onClick={() => abrirEdicao(termo)}><Pencil className="size-4" /> Editar</Button><Button type="button" size="sm" variant="destructive" onClick={() => void excluir(termo)}><Trash2 className="size-4" /> Excluir</Button></>}
               </div>
             </div>

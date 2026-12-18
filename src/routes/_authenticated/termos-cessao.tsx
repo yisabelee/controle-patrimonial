@@ -343,6 +343,16 @@ function TermosCessao() {
         {isAdmin && <Button onClick={abrirNovo}><Plus className="size-4" /> Adicionar termo</Button>}
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="mr-auto text-sm text-muted-foreground">
+          {isLoading ? "Carregando…" : `${filtrados.length} termo(s)`}
+          {busca.trim() || filtro !== "Todos" ? " · resultado(s) filtrado(s)" : ""}
+        </p>
+        <Button type="button" variant="outline" size="sm" disabled={exportandoPdf || isLoading || filtrados.length === 0} onClick={() => void exportarPdfLista()}>
+          <FileText className="size-4" /> {exportandoPdf ? "Gerando..." : "PDF"}
+        </Button>
+      </div>
+
       <section className="rounded-xl border bg-card p-4 sm:p-5">
         <div className="grid gap-3 sm:grid-cols-[1fr_220px]">
           <div className="relative">
@@ -353,16 +363,7 @@ function TermosCessao() {
             {["Todos", "Vigente", "Próximo do vencimento", "Vencido", "Sem prazo informado"].map((s) => <option key={s}>{s}</option>)}
           </select>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <div className="mr-auto flex flex-wrap gap-2 text-xs text-muted-foreground">
-            <span className="rounded-full bg-muted px-3 py-1">{termos.length} termo(s) cadastrado(s)</span>
-            <span className="rounded-full bg-muted px-3 py-1">{filtrados.length} resultado(s)</span>
-            {!isAdmin && <span className="rounded-full bg-muted px-3 py-1">Acesso somente para consulta</span>}
-          </div>
-          <Button type="button" variant="outline" size="sm" disabled={exportandoPdf || isLoading || filtrados.length === 0} onClick={() => void exportarPdfLista()}>
-            <FileText className="size-4" /> {exportandoPdf ? "Gerando PDF..." : "PDF"}
-          </Button>
-        </div>
+
       </section>
 
       {formAberto && isAdmin && (

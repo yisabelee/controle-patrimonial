@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, Plus, Search, Pencil, Trash2, Download, Upload, X, CalendarDays, Building2 } from "lucide-react";
+import { FileText, Plus , Pencil, Trash2, Download, Upload, X, CalendarDays, Building2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAcervo, usePapeis } from "@/lib/data";
 import { baixarPdfTermo, termosCessaoQuery, vinculosTermosQuery, type Termo } from "@/lib/termos-cessao";
-import { exportarListaTermosCessaoPdf, exportarTermoCessaoPdf } from "@/lib/termo-pdf";
+import { exportarTermoCessaoPdf } from "@/lib/termo-pdf";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";

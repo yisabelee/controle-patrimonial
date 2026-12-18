@@ -71,6 +71,13 @@
       "when": 1797422746213,
       "tag": "0009_secure_public_termos_listing_and_realtime",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797593519336,
+      "tag": "0010_restrict_role_checks_to_current_user",
+      "breakpoints": true
     }
   ]
 }

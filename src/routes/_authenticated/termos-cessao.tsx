@@ -5,7 +5,7 @@ import { FileText, Plus, Search, Pencil, Trash2, Download, Upload, X, CalendarDa
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAcervo, usePapeis } from "@/lib/data";
-import { termosCessaoQuery, vinculosTermosQuery, type Termo } from "@/lib/termos-cessao";
+import { baixarPdfTermo, termosCessaoQuery, vinculosTermosQuery, type Termo } from "@/lib/termos-cessao";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -289,12 +289,26 @@ function TermosCessao() {
   }
 
   async function abrirPdf(path: string) {
-    const { data, error } = await supabase.storage.from("termos-cessao").createSignedUrl(path, 60 * 10);
-    if (error || !data?.signedUrl) {
+    const novaAba = window.open("", "_blank");
+    if (novaAba) novaAba.opener = null;
+    try {
+      const arquivo = await baixarPdfTermo(path);
+      const url = URL.createObjectURL(arquivo);
+      if (novaAba) {
+        novaAba.location.href = url;
+      } else {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = path.split("/").pop() || "termo.pdf";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      novaAba?.close();
       toast.error("Não foi possível abrir o PDF. Tente novamente.");
-      return;
     }
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
 
   return (

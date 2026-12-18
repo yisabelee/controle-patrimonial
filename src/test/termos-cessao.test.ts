@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { listarTermosCessao, listarVinculosTermos, type Termo } from "@/lib/termos-cessao";
+import { baixarPdfTermo, listarTermosCessao, listarVinculosTermos, type Termo } from "@/lib/termos-cessao";
 
-const { rpcMock, fromMock } = vi.hoisted(() => ({
+const { rpcMock, fromMock, storageFromMock, downloadMock } = vi.hoisted(() => ({
   rpcMock: vi.fn(),
   fromMock: vi.fn(),
+  storageFromMock: vi.fn(),
+  downloadMock: vi.fn(),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { rpc: rpcMock, from: fromMock },
+  supabase: { rpc: rpcMock, from: fromMock, storage: { from: storageFromMock } },
 }));
 
 function termo(id: string): Termo {
@@ -31,6 +33,9 @@ describe("consulta de Termos de Cessão", () => {
   beforeEach(() => {
     rpcMock.mockReset();
     fromMock.mockReset();
+    storageFromMock.mockReset();
+    downloadMock.mockReset();
+    storageFromMock.mockReturnValue({ download: downloadMock });
   });
 
   it("usa a consulta segura e mantém SEI e PDF ausentes para visitantes", async () => {
@@ -62,5 +67,15 @@ describe("consulta de Termos de Cessão", () => {
     expect(registros).toHaveLength(1001);
     expect(range).toHaveBeenNthCalledWith(1, 0, 999);
     expect(range).toHaveBeenNthCalledWith(2, 1000, 1999);
+  });
+
+  it("baixa o PDF com uma nova verificação de acesso, sem link temporário", async () => {
+    const arquivo = new Blob(["conteúdo"], { type: "application/pdf" });
+    downloadMock.mockResolvedValue({ data: arquivo, error: null });
+
+    await expect(baixarPdfTermo("termos/documento.pdf")).resolves.toBe(arquivo);
+
+    expect(storageFromMock).toHaveBeenCalledWith("termos-cessao");
+    expect(downloadMock).toHaveBeenCalledWith("termos/documento.pdf");
   });
 });

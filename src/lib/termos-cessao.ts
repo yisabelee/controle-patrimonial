@@ -55,6 +55,13 @@ export async function listarVinculosTermos(): Promise<VinculoTermo[]> {
   return todos;
 }
 
+/** Cada download passa novamente pelas políticas de acesso do armazenamento. */
+export async function baixarPdfTermo(path: string): Promise<Blob> {
+  const { data, error } = await supabase.storage.from("termos-cessao").download(path);
+  if (error || !data) throw new Error("Não foi possível baixar o PDF.");
+  return data;
+}
+
 export const termosCessaoQuery = queryOptions({
   queryKey: ["termos-cessao"],
   queryFn: listarTermosCessao,

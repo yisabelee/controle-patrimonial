@@ -196,7 +196,7 @@ export async function exportarListaTermosCessaoPdf(
       termo.numero_termo,
       termo.orgao_cessionario,
       termo.localizacao_atual || "—",
-      bens.length ? bens.map((b) => b.numero).join(", ") : "Nenhum bem vinculado",
+      bens.length ? bens.map((b) => `${b.numero} — ${b.descricao || "Descrição não informada"}`).join("\n") : "Nenhum bem vinculado",
       data(termo.data_assinatura),
       `${data(termo.vigencia_inicio)} a ${data(termo.vigencia_fim)}`,
       prazo,
@@ -236,13 +236,14 @@ export async function exportarListaTermosCessaoPdf(
     startY: 54,
     margin: { left: 12, right: 12, bottom: 16 },
     head: [[
-      "Número do termo", "Órgão cessionário", "Localização atual", "Bens vinculados (tombamentos)",
+      "Número do termo", "Órgão cessionário", "Localização atual", "Bens vinculados (tombamento e descrição)",
       "Assinatura", "Vigência", "Situação", ...(incluirProcessoSei ? ["Processo SEI"] : []),
     ]],
     body: linhas.length ? linhas : [["Nenhum termo encontrado", "", "", "", "", "", "", ...(incluirProcessoSei ? [""] : [])]],
     theme: "grid",
     headStyles: { fillColor: azul, textColor: [255, 255, 255], fontStyle: "bold", fontSize: 7 },
     styles: { font: "helvetica", fontSize: 7, cellPadding: 2, overflow: "linebreak", valign: "top", textColor: [45, 55, 65] },
+    columnStyles: { 3: { cellWidth: 72 } },
     alternateRowStyles: { fillColor: [247, 249, 250] },
   });
 

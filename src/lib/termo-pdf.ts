@@ -104,34 +104,20 @@ export async function exportarTermoCessaoPdf(
   autoTable(doc, {
     startY: y,
     margin: { left: 14, right: 14, bottom: 18 },
-    head: [[
-      "Tombamento", "Descrição do bem", "Setor da carga", "Localização",
-      "Responsável pelo uso", "Última conferência", "Status", "Observações",
-    ]],
+    head: [["Número do bem (tombamento)", "Descrição do bem", "Localização atual"]],
     body: bens.length ? bens.map((bem) => [
       bem.numero,
-      bem.descricao,
-      bem.setor,
-      bem.localizacao,
-      texto(bem.responsavel_uso),
-      dataBR(bem.ultima_conferencia),
-      bem.status === "encontrado" ? "Encontrado"
-        : bem.status === "nao_encontrado" ? "Não encontrado" : "Pendente",
-      texto(bem.observacoes),
-    ]) : [["—", "Nenhum bem vinculado a este termo.", "", "", "", "", "", ""]],
+      bem.descricao || "Descrição não informada",
+      bem.localizacao || termo.localizacao_atual || "Não informada",
+    ]) : [["—", "Nenhum bem vinculado a este termo.", "—"]],
     theme: "grid",
-    headStyles: { fillColor: azul, textColor: [255, 255, 255], fontStyle: "bold", fontSize: 8 },
-    styles: { font: "helvetica", fontSize: 7.5, cellPadding: 2.2, overflow: "linebreak", valign: "top", textColor: [45, 55, 65], lineColor: [220, 225, 230] },
+    headStyles: { fillColor: azul, textColor: [255, 255, 255], fontStyle: "bold", fontSize: 9 },
+    styles: { font: "helvetica", fontSize: 9, cellPadding: 3.2, overflow: "linebreak", valign: "top", textColor: [45, 55, 65], lineColor: [220, 225, 230] },
     alternateRowStyles: { fillColor: [247, 249, 250] },
     columnStyles: {
-      0: { cellWidth: 22 },
-      1: { cellWidth: 48 },
-      2: { cellWidth: 32 },
-      3: { cellWidth: 30 },
-      4: { cellWidth: 34 },
-      5: { cellWidth: 25 },
-      6: { cellWidth: 24 },
-      7: { cellWidth: "auto" },
+      0: { cellWidth: 42 },
+      1: { cellWidth: 105 },
+      2: { cellWidth: "auto" },
     },
   });
 

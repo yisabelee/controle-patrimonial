@@ -25,14 +25,14 @@ const pct = (n: number, total: number) => total ? (n / total * 100).toLocaleStri
 type Item = { id: string; nome: string; quantidade: number; ids: string[]; tipo?: "situacao" | "setor" | "cessao" | "outros"; termo?: string };
 type Grupo = { itens: Item[]; total: number; ids: string[] };
 
-function Barra({ item, total, acumulado, selecionado, onClick }: {
-  item: Item; total: number; acumulado: number; selecionado: boolean; onClick: () => void;
+function Barra({ item, total, grupoTotal, maxValue, acumulado, selecionado, onClick }: {
+  item: Item; total: number; grupoTotal: number; maxValue: number; acumulado: number; selecionado: boolean; onClick: () => void;
 }) {
   const cor = item.tipo === "cessao" ? COR_CESSAO : CORES[item.id] ?? CORES.Outros;
-  const largura = total ? item.quantidade / total * 100 : 0;
+  const largura = maxValue ? item.quantidade / maxValue * 100 : 0;
   return (
     <button type="button" onClick={onClick} aria-pressed={selecionado}
-      title={`${item.nome}: ${numeroBR(item.quantidade)} bens; ${pct(item.quantidade, total)}% do total geral; ${pct(acumulado, total)}% acumulado no grupo.`}
+      title={`${item.nome}: ${numeroBR(item.quantidade)} bens; ${pct(item.quantidade, total)}% do total geral; ${pct(acumulado, grupoTotal)}% acumulado no grupo.`}
       className={`w-full rounded-md p-2 text-left transition hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selecionado ? "bg-muted ring-2 ring-primary" : ""}`}>
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="flex min-w-0 items-center gap-2 font-medium">
@@ -167,13 +167,13 @@ export function DistribuicaoAcervo({ rows, isLoadingAcervo, onFilter }: {
                 <span className="text-xs text-muted-foreground">{numeroBR(dados.fapdf.total)} bens</span>
               </div>
               <div role="img" aria-label={descricaoGrafico("Gráfico de barras horizontais — Bens na FAPDF", dados.fapdf)} className="space-y-1">
-                {itensFapdf.map((item, i) => <Barra key={item.id} item={item} total={dados.total} acumulado={acumF[i]} selecionado={selecionado === item.id} onClick={() => aplicarSelecao(item.id, item.ids)} />)}
+                {itensFapdf.map((item, i) => <Barra key={item.id} item={item} total={dados.total} grupoTotal={dados.fapdf.total} maxValue={Math.max(1, ...itensFapdf.map((x) => x.quantidade))} acumulado={acumF[i]} selecionado={selecionado === item.id} onClick={() => aplicarSelecao(item.id, item.ids)} />)}
               </div>
               {ocultos.length > 0 && <div className="mt-2">
-                {!verTodos ? <div className="flex items-center justify-between gap-2 rounded-md bg-muted/50 px-3 py-2 text-sm">
-                  <span>Outros ({numeroBR(ocultos.reduce((s, i) => s + i.quantidade, 0))} bens)</span>
-                  <button type="button" className="font-semibold text-primary underline underline-offset-2" onClick={() => setVerTodos(true)}>Ver todos</button>
-                </div> : <button type="button" className="text-sm font-semibold text-primary underline underline-offset-2" onClick={() => setVerTodos(false)}>Ver menos</button>}
+                {!verTodos ? <>
+                  <Barra item={{ id: "Outros", nome: `Outros (${numeroBR(ocultos.reduce((s, i) => s + i.quantidade, 0))} itens)`, quantidade: ocultos.reduce((s, i) => s + i.quantidade, 0), ids: ocultos.flatMap((i) => i.ids), tipo: "outros" }} total={dados.total} grupoTotal={dados.fapdf.total} maxValue={Math.max(1, ...itensFapdf.map((x) => x.quantidade), ocultos.reduce((s, i) => s + i.quantidade, 0))} acumulado={dados.fapdf.total} selecionado={selecionado === "Outros"} onClick={() => aplicarSelecao("Outros", ocultos.flatMap((i) => i.ids))} />
+                  <button type="button" className="mt-1 text-sm font-semibold text-primary underline underline-offset-2" onClick={() => setVerTodos(true)}>Ver todos</button>
+                </> : <button type="button" className="text-sm font-semibold text-primary underline underline-offset-2" onClick={() => setVerTodos(false)}>Ver menos</button>}
               </div>}
             </div>
             <div>
@@ -182,7 +182,7 @@ export function DistribuicaoAcervo({ rows, isLoadingAcervo, onFilter }: {
                 <span className="text-xs text-muted-foreground">{numeroBR(dados.cessao.total)} bens</span>
               </div>
               <div role="img" aria-label={descricaoGrafico("Gráfico de barras horizontais — Termos de cessão", dados.cessao)} className="space-y-1">
-                {dados.cessao.itens.map((item, i) => <Barra key={item.id} item={item} total={dados.total} acumulado={acumC[i]} selecionado={selecionado === item.id} onClick={() => aplicarSelecao(item.id, item.ids)} />)}
+                {dados.cessao.itens.map((item, i) => <Barra key={item.id} item={item} total={dados.total} grupoTotal={dados.cessao.total} maxValue={Math.max(1, ...dados.cessao.itens.map((x) => x.quantidade))} acumulado={acumC[i]} selecionado={selecionado === item.id} onClick={() => aplicarSelecao(item.id, item.ids)} />)}
               </div>
             </div>
           </div>

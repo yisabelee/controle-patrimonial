@@ -13,7 +13,7 @@ type Item = { id:string; nome:string; detalhe?:string; quantidade:number; ids:st
 type Grupo = { total:number; ids:string[]; itens:Item[] };
 type Dados = { total:number; fapdf:Grupo; cessao:Grupo; ocioso:Grupo; inservivel:Grupo; outros:Grupo };
 
-function Linha({item,grupo,total,cor,selecionado,onClick}:{item:Item;grupo:number;total:number;cor:string;selecionado:boolean;onClick:()=>void}) {
+function Linha({item,grupo,total,cor,selecionado,onClick,mostrarPercentual=true}:{item:Item;grupo:number;total:number;cor:string;selecionado:boolean;onClick:()=>void;mostrarPercentual?:boolean}) {
   const p=percentual(item.quantidade,grupo);
   return <button type="button" onClick={onClick} aria-pressed={selecionado}
     title={item.nome+": "+numero(item.quantidade)+" bens; "+p+"% do grupo; "+percentual(item.quantidade,total)+"% do total geral."}
@@ -23,7 +23,7 @@ function Linha({item,grupo,total,cor,selecionado,onClick}:{item:Item;grupo:numbe
       {item.detalhe && <span className="block whitespace-normal text-[11px] leading-tight text-muted-foreground">{item.detalhe}</span>}
     </span>
     <span className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true"><span className="block h-full rounded-full" style={{width:Math.min(100,item.quantidade/Math.max(1,grupo)*100)+"%",backgroundColor:cor}} /></span>
-    <span className="whitespace-nowrap text-right font-medium tabular-nums">{numero(item.quantidade)} · {p}%</span>
+    <span className="whitespace-nowrap text-right font-medium tabular-nums">{numero(item.quantidade)}{mostrarPercentual?" · "+p+"%":""}</span>
   </button>;
 }
 
@@ -56,7 +56,7 @@ export function DistribuicaoAcervo({rows,isLoadingAcervo,onFilter}:{rows:Patrimo
         if(termo) {
           const orgao=(termo.orgao_cessionario||"Órgão não informado").trim();
           const sigla=orgao.match(/\b(SLU|SEEDF|SMDF|SEGOV)\b/i)?.[0]?.toUpperCase();
-          add("cessao",termo.id,sigla||orgao,bem,"Termo nº "+termo.numero_termo+" · "+orgao);
+          add("cessao",normalizar(orgao),orgao,bem);
         } else if(SETORES.has(cat)) add("fapdf",cat,cat,bem);
         else {
           const nome=bem.setor?.trim()&&bem.setor!=="—"?bem.setor.trim():"Categoria não informada";
@@ -111,7 +111,7 @@ export function DistribuicaoAcervo({rows,isLoadingAcervo,onFilter}:{rows:Patrimo
         </div>
         <div className="rounded-lg border p-3">
           <div className="mb-2">{cabecalho("cessao","Termos de cessão",dados.cessao)}</div>
-          <div className="space-y-0.5">{dados.cessao.itens.map(item=><Linha key={item.id} item={item} grupo={dados.cessao.total} total={dados.total} cor={CORES.cessao} selecionado={selecionado===item.id} onClick={()=>selecionar(item.id,item.ids)}/>)}</div>
+          <div className="space-y-0.5">{dados.cessao.itens.map(item=><Linha key={item.id} item={item} grupo={dados.cessao.total} total={dados.total} cor={CORES.cessao} selecionado={selecionado===item.id} onClick={()=>selecionar(item.id,item.ids)} mostrarPercentual={false}/>)}</div>
         </div>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">

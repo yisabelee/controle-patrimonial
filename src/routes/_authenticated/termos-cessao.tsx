@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAcervo, usePapeis } from "@/lib/data";
 import { baixarPdfTermo, termosCessaoQuery, vinculosTermosQuery, type Termo } from "@/lib/termos-cessao";
+import { exportarListaTermosCessaoPdf } from "@/lib/termo-pdf";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -80,6 +81,7 @@ function TermosCessao() {
   const [salvando, setSalvando] = useState(false);
   const [bensSelecionados, setBensSelecionados] = useState<string[]>([]);
   const [buscaBem, setBuscaBem] = useState("");
+  const [exportandoPdf, setExportandoPdf] = useState(false);
 
   // O aviso não contém dados do termo; cada cliente refaz sua consulta com suas permissões.
   useEffect(() => {
@@ -288,6 +290,23 @@ function TermosCessao() {
     toast.success("Termo excluído.");
   }
 
+  async function exportarPdfLista() {
+    if (!filtrados.length) {
+      toast.error("Não há termos para exportar.");
+      return;
+    }
+    setExportandoPdf(true);
+    try {
+      await exportarListaTermosCessaoPdf(filtrados, vinculos, patrimonios, isAdmin);
+      toast.success(`PDF gerado com ${filtrados.length} termo(s)`);
+    } catch (e) {
+      console.error(e);
+      toast.error("Falha ao gerar o PDF dos Termos de Cessão.");
+    } finally {
+      setExportandoPdf(false);
+    }
+  }
+
   async function abrirPdf(path: string) {
     const novaAba = window.open("", "_blank");
     if (novaAba) novaAba.opener = null;
@@ -334,10 +353,15 @@ function TermosCessao() {
             {["Todos", "Vigente", "Próximo do vencimento", "Vencido", "Sem prazo informado"].map((s) => <option key={s}>{s}</option>)}
           </select>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2 text-xs text-muted-foreground">
-          <span className="rounded-full bg-muted px-3 py-1">{termos.length} termo(s) cadastrado(s)</span>
-          <span className="rounded-full bg-muted px-3 py-1">{filtrados.length} resultado(s)</span>
-          {!isAdmin && <span className="rounded-full bg-muted px-3 py-1">Acesso somente para consulta</span>}
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mr-auto flex flex-wrap gap-2 text-xs text-muted-foreground">
+            <span className="rounded-full bg-muted px-3 py-1">{termos.length} termo(s) cadastrado(s)</span>
+            <span className="rounded-full bg-muted px-3 py-1">{filtrados.length} resultado(s)</span>
+            {!isAdmin && <span className="rounded-full bg-muted px-3 py-1">Acesso somente para consulta</span>}
+          </div>
+          <Button type="button" variant="outline" size="sm" disabled={exportandoPdf || isLoading || filtrados.length === 0} onClick={() => void exportarPdfLista()}>
+            <FileText className="size-4" /> {exportandoPdf ? "Gerando PDF..." : "PDF"}
+          </Button>
         </div>
       </section>
 
